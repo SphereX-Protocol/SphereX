@@ -338,9 +338,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setError(null);
     try {
       localStorage.removeItem(WATCH_KEY);
+      localStorage.removeItem(SESSION_KEY);
     } catch {
       // ignore
     }
+    setSession(null);
+    fetch("/api/account/verify", { method: "DELETE" }).catch(() => {});
   }, []);
 
   const isVerified = Boolean(

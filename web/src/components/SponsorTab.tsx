@@ -68,6 +68,7 @@ export function SponsorTab({ onToast }: SponsorTabProps) {
       minTier,
       deadlineDays: Number(deadlineDays),
       summary: summary || "Zero-yield Ju'alah opportunity on TEIZA Devnet (36854461).",
+      provider: getProvider(),
       requirements: [
         "Submit working link and verification hash.",
         `Paid in ${asset} via zero-yield SphereXBountyEscrow.`,
@@ -103,7 +104,8 @@ export function SponsorTab({ onToast }: SponsorTabProps) {
           badgeTitle: `Winner · ${activeOpp.title}`,
         },
       ],
-      amt >= activeOpp.remainingBudget
+      amt >= activeOpp.remainingBudget,
+      getProvider()
     );
     if (!res.ok) {
       onToast(res.error || "Payout failed", "danger");
@@ -526,7 +528,28 @@ export function SponsorTab({ onToast }: SponsorTabProps) {
           </div>
         </div>
 
-        <div className="mt-4 overflow-x-auto">
+        <div className="mt-4 space-y-2.5 sm:hidden">
+          {receipts.map((r) => (
+            <div key={r.id} className="rounded-2xl bg-inset p-4 text-xs">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-medium text-fg">{r.oppTitle}</div>
+                  <div className="mt-0.5 text-[10px] text-fgMuted">{r.sponsorName}</div>
+                </div>
+                <span className="shrink-0 font-mono font-semibold text-success tabular-nums">
+                  {fmtNumber(r.amount)} {r.assetSymbol}
+                </span>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-fgMuted">
+                <span className="font-sans font-medium text-fg">{r.winnerHandle}.teiza</span>
+                <span>Badge #{r.credentialTokenId}</span>
+                <span>{shortAddr(r.proofHash)}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-4 hidden overflow-x-auto sm:block">
           <table className="w-full min-w-[640px] text-left text-xs">
             <thead className="text-[10px] uppercase tracking-wider text-fgMuted">
               <tr>

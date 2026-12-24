@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { pinFileToIpfs } from "@/lib/ipfs";
+import { checkRateLimit } from "@/lib/rateLimit";
+import { getSessionFromRequest } from "@/lib/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -8,6 +10,23 @@ const ALLOWED_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/g
 const MAX_BYTES = 3 * 1024 * 1024;
 
 export async function POST(req: NextRequest) {
+  const rl = checkRateLimit(req, "ipfs-file", 15, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { ok: false, error: "Upload rate limit exceeded. Please wait a minute." },
+      { status: 429 }
+    );
+  }
+
+  if (process.env.REQUIRE_SIWE_AUTH === "true") {
+    const session = await getSessionFromRequest(req);
+    if (!session) {
+      return NextResponse.json(
+        { ok: false, error: "SIWE sign-in required to upload files." },
+        { status: 401 }
+      );
+    }
+  }
   try {
     const form = await req.formData();
     const file = form.get("file");

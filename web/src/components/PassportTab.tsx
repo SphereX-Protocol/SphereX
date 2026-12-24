@@ -152,7 +152,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
 
   function handleAttest(tier: ComplianceTier, issuer: string) {
     if (!address) return;
-    const res = attestBuilderTier(address, tier, issuer);
+    const res = attestBuilderTier(address, tier, issuer, undefined, getProvider());
     if (!res.ok) {
       onToast(res.error || "Attestation failed", "danger");
       return;

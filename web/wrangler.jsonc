@@ -17,6 +17,23 @@
       "service": "spherex"
     }
   ],
+  // Optional production persistence bindings:
+  // 1) Run: npx wrangler d1 create spherex-db
+  //    Run: npx wrangler d1 execute spherex-db --file=schema.sql
+  // "d1_databases": [
+  //   {
+  //     "binding": "DB",
+  //     "database_name": "spherex-db",
+  //     "database_id": "REPLACE_WITH_D1_DATABASE_ID"
+  //   }
+  // ],
+  // 2) Run: npx wrangler r2 bucket create spherex-ipfs
+  // "r2_buckets": [
+  //   {
+  //     "binding": "IPFS_BUCKET",
+  //     "bucket_name": "spherex-ipfs"
+  //   }
+  // ],
   "observability": {
     "enabled": true
   }

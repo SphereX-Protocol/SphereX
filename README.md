@@ -62,3 +62,25 @@ npm install
 npm run deploy:cf
 ```
 Preview locally inside the Workers runtime with `npm run preview:cf`.
+
+### Optional: Enable Global Persistence (Cloudflare D1 + R2) & Auth Hardening
+SphereX runs immediately out of the box and upgrades seamlessly when you bind D1/R2 and set production secrets:
+
+```bash
+cd web
+
+# 1. Create & initialize D1 SQLite database for shared multi-user state
+npx wrangler d1 create spherex-db
+npx wrangler d1 execute spherex-db --file=schema.sql
+
+# 2. Create R2 bucket for persistent avatars & IPFS JSON manifests
+npx wrangler r2 bucket create spherex-ipfs
+
+# 3. Uncomment the `d1_databases` and `r2_buckets` blocks in web/wrangler.jsonc
+#    and paste your real `database_id`.
+
+# 4. Set session signing secret (and optional Pinata JWT)
+npx wrangler secret put SESSION_SECRET
+npx wrangler secret put PINATA_JWT
+```
+Set `REQUIRE_SIWE_AUTH=true` in Worker environment variables to enforce signed `HttpOnly` SIWE sessions on `/api/state` and `/api/ipfs/*` mutations.

@@ -12,6 +12,9 @@ import {
 import { keccak256, toHex } from "viem";
 import {
   writeAddProject,
+  writeAttestTier,
+  writeAwardAndDistribute,
+  writeCreateOpportunity,
   writeIssueCertificate,
   writeRegisterOrUpdateProfile,
   writeSetAvatar,
@@ -121,6 +124,7 @@ interface CreateOpportunityInput {
   requirements: string[];
   prizeTiers: PrizeTier[];
   tracks?: string[];
+  provider?: unknown | null;
 }
 
 interface SubmitWorkInput {
@@ -200,7 +204,8 @@ interface SphereStoreContextValue {
     address: string,
     tier: ComplianceTier,
     issuerLabel: string,
-    salt?: string
+    salt?: string,
+    provider?: unknown | null
   ) => { ok: boolean; commitment?: string; error?: string };
   createOpportunity: (
     input: CreateOpportunityInput
@@ -216,7 +221,8 @@ interface SphereStoreContextValue {
     oppId: string,
     sponsorAddress: string,
     winners: AwardWinnerInput[],
-    markComplete: boolean
+    markComplete: boolean,
+    provider?: unknown | null
   ) => { ok: boolean; receipts?: AuditReceipt[]; error?: string };
   resetDemoState: () => void;
 }
@@ -300,28 +306,93 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
     } finally {
       setHydrated(true);
     }
+
+    // Background sync from Cloudflare D1 / shared state endpoint when available
+    let cancelled = false;
+    fetch("/api/state", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { ok?: boolean; source?: string; state?: Partial<PersistedState> } | null) => {
+        if (cancelled || !json?.ok || json.source !== "d1" || !json.state) return;
+        const parsed = json.state;
+        if (
+          Array.isArray(parsed.builders) &&
+          Array.isArray(parsed.opportunities) &&
+          Array.isArray(parsed.receipts)
+        ) {
+          setState({
+            builders: parsed.builders.map((b) => ({
+              ...b,
+              category: b.category ?? "Engineer",
+              availability: b.availability ?? "available",
+              projects: Array.isArray(b.projects) ? b.projects : [],
+              certificates: Array.isArray(b.certificates) ? b.certificates : [],
+              experience: Array.isArray(b.experience) ? b.experience : [],
+              endorsements: Array.isArray(b.endorsements) ? b.endorsements : [],
+              activityWeeks: Array.isArray(b.activityWeeks) ? b.activityWeeks : new Array(112).fill(0),
+              earningsHistory: Array.isArray(b.earningsHistory) ? b.earningsHistory : [],
+            })),
+            opportunities: parsed.opportunities,
+            receipts: parsed.receipts,
+            hireRequests: Array.isArray(parsed.hireRequests) ? parsed.hireRequests : [],
+            learnProgress:
+              parsed.learnProgress && typeof parsed.learnProgress === "object"
+                ? parsed.learnProgress
+                : {},
+            nextTokenId: typeof parsed.nextTokenId === "number" ? parsed.nextTokenId : 210,
+            nextOppId: typeof parsed.nextOppId === "number" ? parsed.nextOppId : 9,
+            nextCertSeq: typeof parsed.nextCertSeq === "number" ? parsed.nextCertSeq : 6,
+          });
+        }
+      })
+      .catch(() => {
+        // stay on localStorage seamlessly
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const persist = useCallback((next: PersistedState) => {
-    setState(next);
+  const syncSharedState = useCallback((next: PersistedState) => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      fetch("/api/state", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(next),
+      }).catch(() => {});
     } catch {
-      // ignore quota errors
+      // ignore offline errors
     }
   }, []);
 
-  const updateState = useCallback((updater: (prev: PersistedState) => PersistedState) => {
-    setState((prev) => {
-      const next = updater(prev);
+  const persist = useCallback(
+    (next: PersistedState) => {
+      setState(next);
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       } catch {
         // ignore quota errors
       }
-      return next;
-    });
-  }, []);
+      syncSharedState(next);
+    },
+    [syncSharedState]
+  );
+
+  const updateState = useCallback(
+    (updater: (prev: PersistedState) => PersistedState) => {
+      setState((prev) => {
+        const next = updater(prev);
+        if (next === prev) return prev;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // ignore quota errors
+        }
+        syncSharedState(next);
+        return next;
+      });
+    },
+    [syncSharedState]
+  );
 
   const markLessonComplete = useCallback(
     (trackSlug: string, lessonId: string) => {
@@ -925,7 +996,13 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
   );
 
   const attestBuilderTier = useCallback(
-    (address: string, tier: ComplianceTier, issuerLabel: string, salt?: string) => {
+    (
+      address: string,
+      tier: ComplianceTier,
+      issuerLabel: string,
+      salt?: string,
+      provider?: unknown | null
+    ) => {
       const addrLower = address.toLowerCase();
       const profile = state.builders.find((b) => b.address.toLowerCase() === addrLower);
       if (!profile) {
@@ -968,6 +1045,16 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
       });
 
       persist({ ...state, builders, nextTokenId: tokenId + 1 });
+      if (provider) {
+        writeAttestTier({
+          provider,
+          account: address,
+          builder: address,
+          tier,
+          commitment,
+          issuerLabel,
+        }).catch(() => {});
+      }
       return { ok: true, commitment };
     },
     [state, persist]
@@ -1000,6 +1087,26 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
         `${id}-brief.json`
       );
 
+      let txHash: string | undefined;
+      if (input.provider) {
+        try {
+          const onchain = await writeCreateOpportunity({
+            provider: input.provider,
+            account: input.sponsorAddress,
+            kind: input.kind,
+            assetSymbol: input.assetSymbol,
+            totalBudget: input.totalBudget,
+            minTier: input.minTier,
+            deadlineUnix: Math.floor(new Date(deadline).getTime() / 1000),
+            title: input.title.trim(),
+            metadataUri: pinned.uri || `ipfs://${pinned.cid || ""}`,
+          });
+          txHash = onchain.txHash;
+        } catch {
+          // keep IPFS-pinned listing if wallet cancels or contracts not deployed
+        }
+      }
+
       const opportunity: Opportunity = {
         id,
         onChainId: state.nextOppId,
@@ -1024,6 +1131,7 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
         tracks: input.tracks?.filter(Boolean),
         submissions: [],
         ipfsCid: pinned.cid,
+        txHash,
         isZeroYield: true,
         createdAt: new Date().toISOString(),
       };
@@ -1163,7 +1271,8 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
       oppId: string,
       sponsorAddress: string,
       winners: AwardWinnerInput[],
-      markComplete: boolean
+      markComplete: boolean,
+      provider?: unknown | null
     ) => {
       const opp = state.opportunities.find((o) => o.id === oppId);
       if (!opp) return { ok: false, error: "Opportunity not found." };
@@ -1265,6 +1374,18 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
         nextTokenId: tokenCursor,
         nextOppId: state.nextOppId,
       });
+
+      if (provider) {
+        writeAwardAndDistribute({
+          provider,
+          account: sponsorAddress,
+          onChainId: opp.onChainId,
+          winners: winners.map((w) => w.builderAddress),
+          amounts: winners.map((w) => w.amount),
+          badgeTitles: winners.map((w) => w.badgeTitle || `${w.rank} · ${opp.title}`),
+          markComplete,
+        }).catch(() => {});
+      }
 
       return { ok: true, receipts: newReceipts };
     },

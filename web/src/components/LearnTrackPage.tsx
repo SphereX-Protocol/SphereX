@@ -81,6 +81,14 @@ export function LearnTrackPage({
   const [minting, setMinting] = useState(false);
   const [mintError, setMintError] = useState<string | null>(null);
   const [previewCert, setPreviewCert] = useState<Certificate | null>(null);
+  const [verifyingContract, setVerifyingContract] = useState(false);
+  const [contractCheck, setContractCheck] = useState<{
+    ok: boolean;
+    isContract?: boolean;
+    bytecodeBytes?: number;
+    explorerUrl?: string;
+    message: string;
+  } | null>(null);
 
   useEffect(() => {
     if (progress?.proofNote && !proofNote) {
@@ -164,9 +172,13 @@ export function LearnTrackPage({
     setMintError(null);
     setMinting(true);
     try {
+      const verifiedSuffix =
+        contractCheck?.isContract && contractCheck.bytecodeBytes
+          ? ` Verified contract (${contractCheck.bytecodeBytes} bytes on TEIZA Devnet).`
+          : "";
       const desc = proofNote.trim()
-        ? `${track.certificateDescription} Proof note: ${proofNote.trim()}`
-        : track.certificateDescription;
+        ? `${track.certificateDescription} Proof note: ${proofNote.trim()}${verifiedSuffix}`
+        : `${track.certificateDescription}${verifiedSuffix}`;
 
       const res = await issueCertificate({
         recipientHandle: profile.handle,
@@ -815,13 +827,101 @@ export function LearnTrackPage({
                       <label className="mb-1.5 block text-xs font-medium text-fgSecondary">
                         {track.proofPrompt}
                       </label>
-                      <input
-                        type="text"
-                        value={proofNote}
-                        onChange={(e) => setProofNote(e.target.value)}
-                        placeholder="https://... or short note (optional)"
-                        className="w-full rounded-xl bg-inset px-4 py-3 text-xs text-fg outline-none placeholder:text-fgMuted"
-                      />
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <input
+                          type="text"
+                          value={proofNote}
+                          onChange={(e) => {
+                            setProofNote(e.target.value);
+                            setContractCheck(null);
+                          }}
+                          placeholder="0x... contract address, https://... or short note (optional)"
+                          className="w-full rounded-xl bg-inset px-4 py-3 text-xs text-fg outline-none placeholder:text-fgMuted"
+                        />
+                        {/^0x[a-fA-F0-9]{40}$/.test(proofNote.trim()) && (
+                          <button
+                            type="button"
+                            disabled={verifyingContract}
+                            onClick={async () => {
+                              setVerifyingContract(true);
+                              setContractCheck(null);
+                              try {
+                                const res = await fetch("/api/verify-contract", {
+                                  method: "POST",
+                                  headers: { "content-type": "application/json" },
+                                  body: JSON.stringify({ address: proofNote.trim() }),
+                                });
+                                const json = (await res.json()) as {
+                                  ok?: boolean;
+                                  isContract?: boolean;
+                                  bytecodeBytes?: number;
+                                  explorerUrl?: string;
+                                  error?: string;
+                                };
+                                if (!res.ok || !json.ok) {
+                                  setContractCheck({
+                                    ok: false,
+                                    message: json.error || "Could not verify address on TEIZA Devnet.",
+                                  });
+                                } else if (json.isContract) {
+                                  setContractCheck({
+                                    ok: true,
+                                    isContract: true,
+                                    bytecodeBytes: json.bytecodeBytes,
+                                    explorerUrl: json.explorerUrl,
+                                    message: `Verified deployed contract (${json.bytecodeBytes} bytes) on TEIZA Devnet.`,
+                                  });
+                                } else {
+                                  setContractCheck({
+                                    ok: false,
+                                    isContract: false,
+                                    explorerUrl: json.explorerUrl,
+                                    message: "No contract bytecode found at this address on TEIZA Devnet.",
+                                  });
+                                }
+                              } catch {
+                                setContractCheck({
+                                  ok: false,
+                                  message: "Network error while checking TEIZA Devnet RPC.",
+                                });
+                              } finally {
+                                setVerifyingContract(false);
+                              }
+                            }}
+                            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-inset px-4 py-3 text-xs font-medium text-fg transition hover:bg-elevated disabled:opacity-50"
+                          >
+                            <ShieldCheck className="h-3.5 w-3.5" />
+                            {verifyingContract ? "Checking..." : "Verify on TEIZA"}
+                          </button>
+                        )}
+                      </div>
+                      {contractCheck && (
+                        <div
+                          className={`mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-xs ${
+                            contractCheck.ok && contractCheck.isContract
+                              ? "text-success"
+                              : "bg-inset text-fgSecondary"
+                          }`}
+                          style={
+                            contractCheck.ok && contractCheck.isContract
+                              ? { backgroundColor: "var(--success-bg)" }
+                              : undefined
+                          }
+                        >
+                          <span>{contractCheck.message}</span>
+                          {contractCheck.explorerUrl && (
+                            <a
+                              href={contractCheck.explorerUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 font-mono text-[10px] underline"
+                            >
+                              Blockscout
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     {mintError && (

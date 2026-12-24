@@ -14,7 +14,10 @@ export const viewport: Viewport = {
   ],
 };
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://spherex.workers.dev";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "SphereX — Sovereign Builder Identity & Earn on TEIZA",
   description:
     "Claim your .teiza sovereign passport, build a verifiable Proof-of-Work portfolio, and compete in zero-yield Ju'alah bounties and hackathons paid in MYRC, TEIZA, and USDC.",
@@ -24,6 +27,14 @@ export const metadata: Metadata = {
       "W3C DID identity, ERC-5192 Soulbound Proof-of-Work credentials, and Ju'alah-compliant bounty escrow on TEIZA Devnet (36854461).",
     siteName: "SphereX",
     type: "website",
+    images: [{ url: "/images/spherex-hero.jpg", width: 1200, height: 630, alt: "SphereX on TEIZA" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "SphereX — Sovereign Builder Identity & Earn on TEIZA",
+    description:
+      "Claim your .teiza passport, learn TEIZA, and earn MYRC, TEIZA, and USDC in zero-yield Ju'alah pools.",
+    images: ["/images/spherex-hero.jpg"],
   },
 };
 

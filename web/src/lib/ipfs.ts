@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { getR2Object, putR2Object } from "./cloudflareStore";
 
 const BASE32_ALPHABET = "abcdefghijklmnopqrstuvwxyz234567";
 const LOCAL_CACHE_DIR = path.join(process.cwd(), ".ipfs-cache");
@@ -11,7 +12,7 @@ export interface IpfsPinResult {
   cid: string;
   uri: string;
   gatewayUrl: string;
-  provider: "pinata" | "local-ipfs";
+  provider: "pinata" | "r2" | "local-ipfs";
   mimeType: string;
   size: number;
 }
@@ -80,6 +81,7 @@ async function saveLocal(
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
   MEMORY_CACHE.set(cid, { bytes: copy, mimeType });
+  await putR2Object(cid, copy, mimeType).catch(() => false);
 
   try {
     await mkdir(LOCAL_CACHE_DIR, { recursive: true });
@@ -101,6 +103,10 @@ export async function readLocalIpfs(
   const hit = MEMORY_CACHE.get(cid);
   if (hit) {
     return { bytes: Buffer.from(hit.bytes), mimeType: hit.mimeType };
+  }
+  const r2Hit = await getR2Object(cid);
+  if (r2Hit) {
+    return r2Hit;
   }
   try {
     const [bytes, metaRaw] = await Promise.all([
@@ -159,12 +165,13 @@ export async function pinJsonToIpfs(
   }
 
   const cid = computeCidV1(bytes);
+  const storedInR2 = await putR2Object(cid, bytes, "application/json");
   await saveLocal(cid, bytes, "application/json", name);
   return {
     cid,
     uri: `ipfs://${cid}`,
     gatewayUrl: `/api/ipfs/${cid}`,
-    provider: "local-ipfs",
+    provider: storedInR2 ? "r2" : "local-ipfs",
     mimeType: "application/json",
     size: bytes.byteLength,
   };
@@ -205,17 +212,18 @@ export async function pinFileToIpfs(
         };
       }
     } catch {
-      // fall through to local content-addressed IPFS cache
+      // fall through to R2 / local content-addressed IPFS cache
     }
   }
 
   const cid = computeCidV1(bytes);
+  const storedInR2 = await putR2Object(cid, bytes, mimeType);
   await saveLocal(cid, bytes, mimeType, filename);
   return {
     cid,
     uri: `ipfs://${cid}`,
     gatewayUrl: `/api/ipfs/${cid}`,
-    provider: "local-ipfs",
+    provider: storedInR2 ? "r2" : "local-ipfs",
     mimeType,
     size: bytes.byteLength,
   };

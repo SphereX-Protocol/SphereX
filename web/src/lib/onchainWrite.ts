@@ -5,6 +5,7 @@ import {
   custom,
   defineChain,
   isAddress,
+  parseUnits,
   type Address,
   type EIP1193Provider,
 } from "viem";
@@ -16,6 +17,35 @@ import {
   SPHEREX_IDENTITY_ABI,
 } from "./contracts";
 import { TEIZA_DEVNET } from "./teiza";
+import type { AssetSymbol, ComplianceTier, OpportunityKind } from "./types";
+
+const ERC20_APPROVE_ABI = [
+  {
+    type: "function",
+    name: "approve",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "spender", type: "address" },
+      { name: "amount", type: "uint256" },
+    ],
+    outputs: [{ name: "", type: "bool" }],
+  },
+] as const;
+
+const ZERO_ADDRESS: Address = "0x0000000000000000000000000000000000000000";
+
+function kindToUint(kind: OpportunityKind): number {
+  if (kind === "hackathon") return 1;
+  if (kind === "grant") return 2;
+  return 0;
+}
+
+function assetAddressFor(symbol: AssetSymbol): Address {
+  if (symbol === "MYRC" && SPHEREX_CONTRACTS.mockMyrc && isAddress(SPHEREX_CONTRACTS.mockMyrc)) {
+    return SPHEREX_CONTRACTS.mockMyrc;
+  }
+  return ZERO_ADDRESS;
+}
 
 export const teizaDevnetChain = defineChain({
   id: TEIZA_DEVNET.chainId,
@@ -155,6 +185,145 @@ export async function writeIssueCertificate(args: {
     abi: SPHEREX_CREDENTIALS_ABI,
     functionName: "issueCertificate",
     args: [args.recipient, args.title, args.issuerOrg, args.metadataUri, args.proofHash],
+  });
+  return { mode: "onchain", txHash };
+}
+
+export async function writeAttestTier(args: {
+  provider: unknown | null;
+  account: string;
+  builder: string;
+  tier: ComplianceTier;
+  commitment: `0x${string}`;
+  issuerLabel: string;
+}): Promise<AnchorResult> {
+  if (
+    !HAS_LIVE_CONTRACTS ||
+    !SPHEREX_CONTRACTS.identity ||
+    !args.provider ||
+    !isAddress(args.account) ||
+    !isAddress(args.builder)
+  ) {
+    return { mode: "ipfs-only" };
+  }
+  const client = getClient(args.provider, args.account);
+  const txHash = await client.writeContract({
+    address: SPHEREX_CONTRACTS.identity,
+    abi: SPHEREX_IDENTITY_ABI,
+    functionName: "attestTier",
+    args: [args.builder, args.tier, args.commitment, args.issuerLabel],
+  });
+  return { mode: "onchain", txHash };
+}
+
+export async function writeCreateOpportunity(args: {
+  provider: unknown | null;
+  account: string;
+  kind: OpportunityKind;
+  assetSymbol: AssetSymbol;
+  totalBudget: number;
+  minTier: ComplianceTier;
+  deadlineUnix: number;
+  title: string;
+  metadataUri: string;
+}): Promise<AnchorResult> {
+  if (
+    !HAS_LIVE_CONTRACTS ||
+    !SPHEREX_CONTRACTS.escrow ||
+    !args.provider ||
+    !isAddress(args.account)
+  ) {
+    return { mode: "ipfs-only" };
+  }
+  const client = getClient(args.provider, args.account);
+  const amountWei = parseUnits(String(args.totalBudget), 18);
+  const assetAddr = assetAddressFor(args.assetSymbol);
+
+  if (assetAddr !== ZERO_ADDRESS) {
+    await client.writeContract({
+      address: assetAddr,
+      abi: ERC20_APPROVE_ABI,
+      functionName: "approve",
+      args: [SPHEREX_CONTRACTS.escrow, amountWei],
+    });
+  }
+
+  const txHash = await client.writeContract({
+    address: SPHEREX_CONTRACTS.escrow,
+    abi: SPHEREX_ESCROW_ABI,
+    functionName: "createOpportunity",
+    args: [
+      kindToUint(args.kind),
+      assetAddr,
+      args.assetSymbol,
+      amountWei,
+      args.minTier,
+      BigInt(args.deadlineUnix),
+      args.title,
+      args.metadataUri,
+    ],
+    value: assetAddr === ZERO_ADDRESS ? amountWei : 0n,
+  });
+  return { mode: "onchain", txHash };
+}
+
+export async function writeAwardAndDistribute(args: {
+  provider: unknown | null;
+  account: string;
+  onChainId: number;
+  winners: string[];
+  amounts: number[];
+  badgeTitles: string[];
+  markComplete: boolean;
+}): Promise<AnchorResult> {
+  if (
+    !HAS_LIVE_CONTRACTS ||
+    !SPHEREX_CONTRACTS.escrow ||
+    !args.provider ||
+    !isAddress(args.account)
+  ) {
+    return { mode: "ipfs-only" };
+  }
+  const validWinners = args.winners.filter((w): w is Address => isAddress(w));
+  if (validWinners.length !== args.winners.length) {
+    return { mode: "ipfs-only" };
+  }
+  const client = getClient(args.provider, args.account);
+  const amountsWei = args.amounts.map((a) => parseUnits(String(a), 18));
+  const txHash = await client.writeContract({
+    address: SPHEREX_CONTRACTS.escrow,
+    abi: SPHEREX_ESCROW_ABI,
+    functionName: "awardAndDistribute",
+    args: [
+      BigInt(args.onChainId),
+      validWinners,
+      amountsWei,
+      args.badgeTitles,
+      args.markComplete,
+    ],
+  });
+  return { mode: "onchain", txHash };
+}
+
+export async function writeCancelAndRefund(args: {
+  provider: unknown | null;
+  account: string;
+  onChainId: number;
+}): Promise<AnchorResult> {
+  if (
+    !HAS_LIVE_CONTRACTS ||
+    !SPHEREX_CONTRACTS.escrow ||
+    !args.provider ||
+    !isAddress(args.account)
+  ) {
+    return { mode: "ipfs-only" };
+  }
+  const client = getClient(args.provider, args.account);
+  const txHash = await client.writeContract({
+    address: SPHEREX_CONTRACTS.escrow,
+    abi: SPHEREX_ESCROW_ABI,
+    functionName: "cancelAndRefund",
+    args: [BigInt(args.onChainId)],
   });
   return { mode: "onchain", txHash };
 }
