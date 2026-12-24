@@ -1,0 +1,575 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import {
+  Award,
+  Camera,
+  Check,
+  Copy,
+  Database,
+  Download,
+  ExternalLink,
+  Lock,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  Wallet,
+} from "lucide-react";
+import { useSphereStore } from "@/lib/sphereStore";
+import { TEIZA_DEVNET } from "@/lib/teiza";
+import {
+  BUILDER_CATEGORIES,
+  TIER_META,
+  fmtNumber,
+  fmtUsd,
+  shortAddr,
+  shortCid,
+  type BuilderCategory,
+  type ComplianceTier,
+} from "@/lib/types";
+import { BuilderAvatar } from "./BuilderAvatar";
+import { useWallet } from "./WalletContext";
+
+interface PassportTabProps {
+  onToast: (msg: string, tone?: "success" | "info" | "danger") => void;
+}
+
+const ISSUER_OPTIONS = [
+  { tier: 1 as ComplianceTier, issuer: "IT Park Dushanbe", label: "Verify Tier 1 · IT Park Resident" },
+  { tier: 1 as ComplianceTier, issuer: "Malaysia Digital Talent", label: "Verify Tier 1 · University / Digital Talent" },
+  { tier: 2 as ComplianceTier, issuer: "TEIZA Consortium", label: "Upgrade Tier 2 · SOVRA Consortium Pass" },
+];
+
+export function PassportTab({ onToast }: PassportTabProps) {
+  const { address, account, openModal, getProvider } = useWallet();
+  const { getProfileByAddress, registerOrUpdateProfile, updateAvatar, attestBuilderTier } = useSphereStore();
+
+  const profile = getProfileByAddress(address);
+  const pfpRef = useRef<HTMLInputElement>(null);
+
+  const [handle, setHandle] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [category, setCategory] = useState<BuilderCategory>("Engineer");
+  const [bio, setBio] = useState("");
+  const [location, setLocation] = useState("");
+  const [skillsText, setSkillsText] = useState("Solidity, Foundry, TypeScript");
+  const [github, setGithub] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [uploadingPfp, setUploadingPfp] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (profile) {
+      setHandle(profile.handle);
+      setDisplayName(profile.displayName);
+      setCategory(profile.category ?? "Engineer");
+      setBio(profile.bio);
+      setLocation(profile.location);
+      setSkillsText(profile.skills.join(", "));
+      setGithub(profile.github ?? "");
+    }
+  }, [profile]);
+
+  if (!address) {
+    return (
+      <div className="rounded-3xl bg-surface px-6 py-16 text-center sm:p-20">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-inset text-fg">
+          <Wallet className="h-5 w-5" />
+        </div>
+        <h2 className="mt-4 text-xl font-semibold text-fg">Connect to Claim Your .teiza Passport</h2>
+        <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-fgSecondary sm:text-sm">
+          Connect MetaMask/Rabby or preview a live builder profile (like{" "}
+          <span className="font-medium text-fg">amira.teiza</span>) to explore W3C DID credentials
+          and Soulbound Proof-of-Work badges.
+        </p>
+        <button
+          type="button"
+          onClick={openModal}
+          className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-cta px-6 py-3 text-xs font-medium text-ctaFg transition hover:bg-ctaHover"
+        >
+          Connect or Preview Wallet
+        </button>
+      </div>
+    );
+  }
+
+  async function handlePfpUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file || !address) return;
+    setUploadingPfp(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const up = await fetch("/api/ipfs/file", { method: "POST", body: fd });
+      const json = (await up.json()) as { ok?: boolean; uri?: string; error?: string };
+      if (!up.ok || !json.ok || !json.uri) {
+        onToast(json.error || "PFP upload failed", "danger");
+        return;
+      }
+      const res = await updateAvatar(address, json.uri, getProvider());
+      if (!res.ok) {
+        onToast(res.error || "Claim your .teiza handle first", "danger");
+        return;
+      }
+      onToast(`PFP pinned to IPFS (${shortCid(res.ipfsCid)})`, "success");
+    } finally {
+      setUploadingPfp(false);
+      if (pfpRef.current) pfpRef.current.value = "";
+    }
+  }
+
+  async function handleSaveProfile() {
+    if (!address) return;
+    setSaving(true);
+    try {
+      const res = await registerOrUpdateProfile({
+        address,
+        handle,
+        displayName,
+        category,
+        bio,
+        location,
+        skills: skillsText
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+        github,
+        provider: getProvider(),
+      });
+      if (!res.ok) {
+        onToast(res.error || "Could not save profile", "danger");
+        return;
+      }
+      onToast(
+        `Saved ${res.profile?.handle}.teiza · IPFS ${shortCid(res.ipfsCid)}`,
+        "success"
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function handleAttest(tier: ComplianceTier, issuer: string) {
+    if (!address) return;
+    const res = attestBuilderTier(address, tier, issuer);
+    if (!res.ok) {
+      onToast(res.error || "Attestation failed", "danger");
+      return;
+    }
+    onToast(`Tier ${tier} attested by ${issuer} · Zero PII on-chain`, "success");
+  }
+
+  function exportVerifiablePresentation() {
+    if (!profile) return;
+    const vp = {
+      "@context": ["https://www.w3.org/2018/credentials/v1"],
+      type: ["VerifiablePresentation", "SphereXSovereignPassport"],
+      holder: profile.did,
+      wallet: profile.address,
+      network: {
+        name: TEIZA_DEVNET.name,
+        chainId: TEIZA_DEVNET.chainId,
+        rpcUrl: TEIZA_DEVNET.rpcUrl,
+      },
+      complianceTier: TIER_META[profile.tier].label,
+      ssdidCommitment: profile.credentialCommitment ?? null,
+      issuer: profile.issuerLabel ?? null,
+      proofOfWorkCredentials: profile.credentials,
+      exportedAt: new Date().toISOString(),
+    };
+    const blob = new Blob([JSON.stringify(vp, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${profile.handle}-teiza-passport.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    onToast("Exported W3C Verifiable Presentation JSON", "success");
+  }
+
+  function copyShareLink() {
+    if (!profile) return;
+    const url = `${window.location.origin}/u/${profile.handle}`;
+    navigator.clipboard?.writeText(url).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+    onToast("Copied shareable portfolio URL", "info");
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Identity Overview Header */}
+      <div className="flex flex-col justify-between gap-5 rounded-3xl bg-surface p-6 sm:flex-row sm:items-center sm:p-8">
+        <div className="flex items-center gap-4 min-w-0">
+          <div className="relative shrink-0">
+            <BuilderAvatar
+              seed={profile?.handle || address}
+              avatarUri={profile?.avatarUri}
+              size="xl"
+              tier={profile?.tier}
+            />
+            <input
+              ref={pfpRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              onChange={handlePfpUpload}
+              className="hidden"
+            />
+            <button
+              type="button"
+              disabled={uploadingPfp}
+              onClick={() => pfpRef.current?.click()}
+              title="Upload PFP to IPFS"
+              className="absolute -bottom-1 -left-1 flex h-8 w-8 items-center justify-center rounded-xl bg-cta text-ctaFg shadow-lg transition hover:bg-ctaHover disabled:opacity-50"
+            >
+              <Camera className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-inset px-2.5 py-0.5 font-mono text-[10px] font-medium text-fgSecondary">
+                {profile ? profile.did : "did:teiza:unregistered"}
+              </span>
+              {profile && (
+                <span
+                  className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase ${
+                    profile.tier > 0 ? "text-success" : "bg-inset text-fgMuted"
+                  }`}
+                  style={profile.tier > 0 ? { backgroundColor: "var(--success-bg)" } : undefined}
+                >
+                  {TIER_META[profile.tier].short}
+                </span>
+              )}
+            </div>
+            <h1 className="mt-2.5 truncate text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
+              {profile ? `${profile.handle}.teiza` : "Claim Your .teiza Handle"}
+            </h1>
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-fgMuted">
+              <span>{shortAddr(address)}</span>
+              {profile?.ipfsCid && (
+                <span className="inline-flex items-center gap-1 text-success">
+                  <Database className="h-3 w-3" />
+                  ipfs://{shortCid(profile.ipfsCid)}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {profile && (
+            <>
+              <button
+                type="button"
+                onClick={copyShareLink}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-inset px-3.5 py-2.5 text-xs font-medium text-fg hover:bg-elevated"
+              >
+                {copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
+                Copy Link
+              </button>
+              <button
+                type="button"
+                onClick={exportVerifiablePresentation}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-inset px-3.5 py-2.5 text-xs font-medium text-fg hover:bg-elevated"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Export W3C JSON
+              </button>
+              <Link
+                href={`/u/${profile.handle}`}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-cta px-4 py-2.5 text-xs font-medium text-ctaFg hover:bg-ctaHover"
+              >
+                Public Resume
+                <ExternalLink className="h-3.5 w-3.5" />
+              </Link>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={openModal}
+            aria-label="Wallet and account settings"
+            title="Wallet & Account Settings"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-inset text-fgSecondary transition hover:bg-elevated hover:text-fg"
+          >
+            <Settings className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Left: Handle & Profile Editor */}
+        <div className="space-y-6 lg:col-span-7">
+          <div className="rounded-3xl bg-surface p-6">
+            <h2 className="text-base font-semibold text-fg">
+              {profile ? "Sovereign Profile Metadata" : "Register .teiza Handle"}
+            </h2>
+            <p className="mt-1 text-xs text-fgMuted">
+              Bound on-chain via SphereXIdentity.sol on TEIZA Devnet (36854461).
+            </p>
+
+            <div className="mt-5 grid gap-3.5 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-fgSecondary">
+                  Handle (.teiza)
+                </label>
+                <div className="flex items-center rounded-xl bg-inset px-3">
+                  <input
+                    type="text"
+                    placeholder="yourname"
+                    value={handle}
+                    onChange={(e) => setHandle(e.target.value)}
+                    className="w-full bg-transparent py-2.5 text-xs text-fg outline-none placeholder:text-fgMuted"
+                  />
+                  <span className="font-mono text-[11px] text-fgMuted">.teiza</span>
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-fgSecondary">
+                  Display Name
+                </label>
+                <input
+                  type="text"
+                  placeholder="Your Name"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  className="w-full rounded-xl bg-inset px-3.5 py-2.5 text-xs text-fg outline-none placeholder:text-fgMuted"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-fgSecondary">
+                  Location
+                </label>
+                <input
+                  type="text"
+                  placeholder="Kuala Lumpur, MY"
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  className="w-full rounded-xl bg-inset px-3.5 py-2.5 text-xs text-fg outline-none placeholder:text-fgMuted"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-fgSecondary">
+                  GitHub Username
+                </label>
+                <input
+                  type="text"
+                  placeholder="octocat"
+                  value={github}
+                  onChange={(e) => setGithub(e.target.value)}
+                  className="w-full rounded-xl bg-inset px-3.5 py-2.5 text-xs text-fg outline-none placeholder:text-fgMuted"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-[11px] font-medium text-fgSecondary">
+                  Builder Category
+                </label>
+                <select
+                  aria-label="Builder category"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value as BuilderCategory)}
+                  className="w-full rounded-xl bg-inset px-3.5 py-2.5 text-xs text-fg outline-none"
+                >
+                  {BUILDER_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-[11px] font-medium text-fgSecondary">
+                  Skills (comma-separated)
+                </label>
+                <input
+                  type="text"
+                  value={skillsText}
+                  onChange={(e) => setSkillsText(e.target.value)}
+                  className="w-full rounded-xl bg-inset px-3.5 py-2.5 text-xs text-fg outline-none placeholder:text-fgMuted"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-[11px] font-medium text-fgSecondary">Bio</label>
+                <textarea
+                  rows={3}
+                  placeholder="What are you building on TEIZA?"
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  className="w-full rounded-xl bg-inset px-3.5 py-2.5 text-xs text-fg outline-none placeholder:text-fgMuted"
+                />
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={saving}
+              onClick={handleSaveProfile}
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-cta px-5 py-2.5 text-xs font-medium text-ctaFg transition hover:bg-ctaHover disabled:opacity-50"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {saving ? "Pinning to IPFS…" : profile ? "Save & Pin to IPFS" : "Claim .teiza & Pin to IPFS"}
+            </button>
+          </div>
+
+          {/* Soulbound Credentials Gallery */}
+          <div className="rounded-3xl bg-surface p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-base font-semibold text-fg">
+                  ERC-5192 Soulbound Credentials
+                </h2>
+                <p className="mt-0.5 text-xs text-fgMuted">
+                  Non-transferable Proof-of-Work badges minted atomically on payout or attestation.
+                </p>
+              </div>
+              <span className="rounded-full bg-inset px-2.5 py-1 font-mono text-[11px] text-fgSecondary">
+                {profile?.credentials.length ?? 0} Locked
+              </span>
+            </div>
+
+            {!profile || profile.credentials.length === 0 ? (
+              <div className="mt-4 rounded-2xl bg-inset p-8 text-center text-xs text-fgMuted">
+                No Soulbound badges yet. Win a bounty or complete SSDID verification to mint your first.
+              </div>
+            ) : (
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {profile.credentials.map((c) => (
+                  <div key={c.id} className="rounded-2xl bg-inset p-4">
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 font-mono text-[9px] uppercase text-fgSecondary">
+                        <Lock className="h-2.5 w-2.5" />
+                        #{c.tokenId} · {c.kind}
+                      </span>
+                      <Award className="h-4 w-4 text-fgSecondary" />
+                    </div>
+                    <h3 className="mt-3 text-xs font-semibold leading-snug text-fg">{c.title}</h3>
+                    <div className="mt-1 text-[11px] text-fgMuted">{c.issuer}</div>
+                    <div className="mt-3 flex items-center justify-between font-mono text-[10px] text-fgSecondary">
+                      <span>
+                        {c.awardAmount > 0 ? `${fmtNumber(c.awardAmount)} ${c.assetSymbol}` : "Attestation"}
+                      </span>
+                      <span className="text-fgMuted">{shortAddr(c.proofHash)}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Right: SSDID Tier Attestation + Live Devnet Activity */}
+        <div className="space-y-6 lg:col-span-5">
+          <div className="rounded-3xl bg-surface p-6">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-success" />
+              <h2 className="text-base font-semibold text-fg">SSDID Verification Tiers</h2>
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-fgSecondary">
+              Upgrade your selective-disclosure tier to unlock institutional bounties and SOVRA
+              consortium RFPs. Only a <span className="font-mono text-fg">bytes32</span> commitment
+              hash is stored on-chain.
+            </p>
+
+            {profile?.credentialCommitment && (
+              <div className="mt-4 rounded-xl bg-inset p-3.5">
+                <div className="text-[10px] uppercase tracking-wider text-fgMuted">
+                  Active Commitment ({profile.issuerLabel})
+                </div>
+                <div className="mt-1 break-all font-mono text-[10px] text-success">
+                  {profile.credentialCommitment}
+                </div>
+              </div>
+            )}
+
+            <div className="mt-4 space-y-2">
+              {ISSUER_OPTIONS.map((opt) => {
+                const achieved = Boolean(profile && profile.tier >= opt.tier);
+                return (
+                  <button
+                    key={opt.issuer}
+                    type="button"
+                    disabled={!profile || achieved}
+                    onClick={() => handleAttest(opt.tier, opt.issuer)}
+                    className={`flex w-full items-center justify-between gap-2 rounded-xl px-4 py-3 text-left text-xs font-medium transition ${
+                      achieved
+                        ? "bg-inset text-success"
+                        : !profile
+                          ? "cursor-not-allowed bg-inset text-fgMuted opacity-60"
+                          : "bg-inset text-fg hover:bg-elevated"
+                    }`}
+                  >
+                    <span>{opt.label}</span>
+                    {achieved ? (
+                      <Check className="h-4 w-4 shrink-0 text-success" />
+                    ) : (
+                      <span className="rounded-md bg-surface px-2 py-0.5 font-mono text-[9px] text-fgSecondary">
+                        Attest
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="rounded-3xl bg-surface p-6">
+            <h2 className="text-base font-semibold text-fg">On-Chain Proof of Ship</h2>
+            <p className="mt-1 text-xs text-fgMuted">
+              Live TEIZA Devnet telemetry for {shortAddr(address)}.
+            </p>
+
+            <div className="mt-4 grid grid-cols-2 gap-2.5 font-mono text-xs tabular-nums">
+              <div className="rounded-xl bg-inset p-3.5">
+                <div className="font-sans text-[10px] text-fgMuted">Verified Earnings</div>
+                <div className="mt-1 text-base font-semibold text-success">
+                  {fmtUsd(profile?.totalEarnedUsd ?? 0)}
+                </div>
+              </div>
+              <div className="rounded-xl bg-inset p-3.5">
+                <div className="font-sans text-[10px] text-fgMuted">Completed Work</div>
+                <div className="mt-1 text-base font-semibold text-fg">
+                  {profile?.completedCount ?? 0}
+                </div>
+              </div>
+              <div className="rounded-xl bg-inset p-3.5">
+                <div className="font-sans text-[10px] text-fgMuted">Devnet Balance</div>
+                <div className="mt-1 text-sm font-medium text-fg">
+                  {account ? `${account.balanceFormatted} TTT` : "—"}
+                </div>
+              </div>
+              <div className="rounded-xl bg-inset p-3.5">
+                <div className="font-sans text-[10px] text-fgMuted">Devnet Txs</div>
+                <div className="mt-1 text-sm font-medium text-fg">
+                  {account ? account.recentTxCount : "—"}
+                </div>
+              </div>
+            </div>
+
+            {profile && profile.contractsDeployed.length > 0 && (
+              <div className="mt-4 space-y-2">
+                <div className="text-[10px] font-medium uppercase tracking-wider text-fgMuted">
+                  Indexed TEIZA Contracts
+                </div>
+                {profile.contractsDeployed.map((c) => (
+                  <a
+                    key={c.address}
+                    href={`${TEIZA_DEVNET.explorerUrl}/address/${c.address}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center justify-between rounded-xl bg-inset px-3.5 py-2.5 text-xs transition hover:bg-elevated"
+                  >
+                    <div>
+                      <div className="font-medium text-fg">{c.label}</div>
+                      <div className="font-mono text-[10px] text-fgMuted">{shortAddr(c.address)}</div>
+                    </div>
+                    <ExternalLink className="h-3.5 w-3.5 text-fgMuted" />
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

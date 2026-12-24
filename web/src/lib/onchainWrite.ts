@@ -1,0 +1,175 @@
+"use client";
+
+import {
+  createWalletClient,
+  custom,
+  defineChain,
+  isAddress,
+  type Address,
+  type EIP1193Provider,
+} from "viem";
+import {
+  HAS_LIVE_CONTRACTS,
+  SPHEREX_CONTRACTS,
+  SPHEREX_CREDENTIALS_ABI,
+  SPHEREX_ESCROW_ABI,
+  SPHEREX_IDENTITY_ABI,
+} from "./contracts";
+import { TEIZA_DEVNET } from "./teiza";
+
+export const teizaDevnetChain = defineChain({
+  id: TEIZA_DEVNET.chainId,
+  name: TEIZA_DEVNET.name,
+  nativeCurrency: TEIZA_DEVNET.nativeCurrency,
+  rpcUrls: {
+    default: { http: [TEIZA_DEVNET.rpcUrl] },
+  },
+  blockExplorers: {
+    default: { name: "TEIZA Explorer", url: TEIZA_DEVNET.explorerUrl },
+  },
+});
+
+export interface AnchorResult {
+  mode: "onchain" | "ipfs-only";
+  txHash?: string;
+}
+
+function getClient(provider: unknown, account: Address) {
+  return createWalletClient({
+    account,
+    chain: teizaDevnetChain,
+    transport: custom(provider as EIP1193Provider),
+  });
+}
+
+export async function writeRegisterOrUpdateProfile(args: {
+  provider: unknown | null;
+  account: string;
+  handle: string;
+  metadataUri: string;
+  isNew: boolean;
+}): Promise<AnchorResult> {
+  if (!HAS_LIVE_CONTRACTS || !SPHEREX_CONTRACTS.identity || !args.provider || !isAddress(args.account)) {
+    return { mode: "ipfs-only" };
+  }
+  const client = getClient(args.provider, args.account);
+  const txHash = args.isNew
+    ? await client.writeContract({
+        address: SPHEREX_CONTRACTS.identity,
+        abi: SPHEREX_IDENTITY_ABI,
+        functionName: "registerHandle",
+        args: [args.handle, args.metadataUri],
+      })
+    : await client.writeContract({
+        address: SPHEREX_CONTRACTS.identity,
+        abi: SPHEREX_IDENTITY_ABI,
+        functionName: "updateProfile",
+        args: [args.metadataUri],
+      });
+  return { mode: "onchain", txHash };
+}
+
+export async function writeSetAvatar(args: {
+  provider: unknown | null;
+  account: string;
+  avatarUri: string;
+}): Promise<AnchorResult> {
+  if (!HAS_LIVE_CONTRACTS || !SPHEREX_CONTRACTS.identity || !args.provider || !isAddress(args.account)) {
+    return { mode: "ipfs-only" };
+  }
+  const client = getClient(args.provider, args.account);
+  const txHash = await client.writeContract({
+    address: SPHEREX_CONTRACTS.identity,
+    abi: SPHEREX_IDENTITY_ABI,
+    functionName: "setAvatar",
+    args: [args.avatarUri],
+  });
+  return { mode: "onchain", txHash };
+}
+
+export async function writeAddProject(args: {
+  provider: unknown | null;
+  account: string;
+  title: string;
+  metadataUri: string;
+  deployedContract?: string;
+}): Promise<AnchorResult> {
+  if (!HAS_LIVE_CONTRACTS || !SPHEREX_CONTRACTS.identity || !args.provider || !isAddress(args.account)) {
+    return { mode: "ipfs-only" };
+  }
+  const target: Address =
+    args.deployedContract && isAddress(args.deployedContract)
+      ? args.deployedContract
+      : "0x0000000000000000000000000000000000000000";
+  const client = getClient(args.provider, args.account);
+  const txHash = await client.writeContract({
+    address: SPHEREX_CONTRACTS.identity,
+    abi: SPHEREX_IDENTITY_ABI,
+    functionName: "addProject",
+    args: [args.title, args.metadataUri, target],
+  });
+  return { mode: "onchain", txHash };
+}
+
+export async function writeSubmitWork(args: {
+  provider: unknown | null;
+  account: string;
+  onChainId: number;
+  submissionUri: string;
+  proofHash: `0x${string}`;
+}): Promise<AnchorResult> {
+  if (!HAS_LIVE_CONTRACTS || !SPHEREX_CONTRACTS.escrow || !args.provider || !isAddress(args.account)) {
+    return { mode: "ipfs-only" };
+  }
+  const client = getClient(args.provider, args.account);
+  const txHash = await client.writeContract({
+    address: SPHEREX_CONTRACTS.escrow,
+    abi: SPHEREX_ESCROW_ABI,
+    functionName: "submitWork",
+    args: [BigInt(args.onChainId), args.submissionUri, args.proofHash],
+  });
+  return { mode: "onchain", txHash };
+}
+
+export async function writeIssueCertificate(args: {
+  provider: unknown | null;
+  account: string;
+  recipient: string;
+  title: string;
+  issuerOrg: string;
+  metadataUri: string;
+  proofHash: `0x${string}`;
+}): Promise<AnchorResult> {
+  if (
+    !HAS_LIVE_CONTRACTS ||
+    !SPHEREX_CONTRACTS.credentials ||
+    !args.provider ||
+    !isAddress(args.account) ||
+    !isAddress(args.recipient)
+  ) {
+    return { mode: "ipfs-only" };
+  }
+  const client = getClient(args.provider, args.account);
+  const txHash = await client.writeContract({
+    address: SPHEREX_CONTRACTS.credentials,
+    abi: SPHEREX_CREDENTIALS_ABI,
+    functionName: "issueCertificate",
+    args: [args.recipient, args.title, args.issuerOrg, args.metadataUri, args.proofHash],
+  });
+  return { mode: "onchain", txHash };
+}
+
+/**
+ * Helper to resolve `ipfs://` URIs safely in client components without importing `node:fs`.
+ */
+export function clientResolveIpfsUrl(uri?: string | null): string | null {
+  if (!uri) return null;
+  const trimmed = uri.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("ipfs://")) {
+    const cid = trimmed.slice("ipfs://".length).replace(/^ipfs\//, "");
+    const gw = process.env.NEXT_PUBLIC_IPFS_GATEWAY?.replace(/\/+$/, "");
+    return gw ? `${gw}/${cid}` : `/api/ipfs/${cid}`;
+  }
+  return trimmed;
+}

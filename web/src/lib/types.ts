@@ -1,0 +1,401 @@
+export type ComplianceTier = 0 | 1 | 2;
+export type OpportunityKind = "bounty" | "hackathon" | "grant";
+export type OpportunityStatus = "open" | "completed" | "cancelled";
+export type BuilderCategory =
+  | "Engineer"
+  | "Designer"
+  | "Security"
+  | "KOL"
+  | "Content & Research"
+  | "Community & Growth"
+  | "Shariah & Legal"
+  | "BD & Ops";
+
+export const BUILDER_CATEGORIES: BuilderCategory[] = [
+  "Engineer",
+  "Designer",
+  "Security",
+  "KOL",
+  "Content & Research",
+  "Community & Growth",
+  "Shariah & Legal",
+  "BD & Ops",
+];
+
+export type OpportunityCategory =
+  | "Dev"
+  | "Design"
+  | "Security"
+  | "KOL"
+  | "Research"
+  | "Community"
+  | "Growth"
+  | "Shariah & Legal";
+
+export const OPPORTUNITY_CATEGORIES: OpportunityCategory[] = [
+  "Dev",
+  "Design",
+  "Security",
+  "KOL",
+  "Research",
+  "Community",
+  "Growth",
+  "Shariah & Legal",
+];
+export type AssetSymbol = "MYRC" | "TEIZA" | "USDC";
+export type CredentialKind =
+  | "bounty"
+  | "hackathon"
+  | "grant"
+  | "verification"
+  | "certificate"
+  | "achievement";
+export type AvailabilityStatus = "available" | "sovra-rfp" | "booked";
+export type CertificateCategory =
+  | "Hackathon"
+  | "Bootcamp"
+  | "Certification"
+  | "Security Audit"
+  | "e-Residency";
+
+export interface SoulboundCredential {
+  id: string;
+  tokenId: number;
+  kind: CredentialKind;
+  title: string;
+  issuer: string;
+  refId: string;
+  awardAmount: number;
+  assetSymbol: AssetSymbol | "SSDID" | "CERT" | "ACHV";
+  proofHash: string;
+  issuedAt: string;
+  locked: true; // ERC-5192 permanent soulbound lock
+}
+
+export interface Certificate {
+  id: string;
+  certCode: string; // e.g. "SX-CERT-2026-001"
+  tokenId: number;
+  title: string;
+  category: CertificateCategory;
+  recipientHandle: string;
+  recipientName: string;
+  recipientDid: string;
+  recipientAddress: string;
+  issuerName: string;
+  issuerVerified: boolean;
+  description: string;
+  ipfsCid: string;
+  proofHash: string;
+  txHash?: string;
+  issuedAt: string;
+}
+
+export interface LearnTrackProgress {
+  trackSlug: string;
+  completedLessonIds: string[];
+  quizBestScore: number; // 0..100
+  quizPassed: boolean;
+  proofNote?: string;
+  certCode?: string;
+  completedAt?: string;
+}
+
+export interface Achievement {
+  id: string;
+  code: string;
+  title: string;
+  description: string;
+  tier: "bronze" | "silver" | "gold" | "sovereign";
+  unlocked: boolean;
+  progress: number;
+  target: number;
+  unlockedAt?: string;
+  tokenId?: number;
+}
+
+export interface ExperienceItem {
+  id: string;
+  kind: "work" | "education" | "hackathon" | "consortium";
+  role: string;
+  org: string;
+  period: string;
+  location: string;
+  summary: string;
+  proofUrl?: string;
+  certId?: string;
+}
+
+export interface Endorsement {
+  id: string;
+  fromHandle: string;
+  fromName: string;
+  fromTier: ComplianceTier;
+  fromOrg?: string;
+  skill: string;
+  message: string;
+  ipfsCid: string;
+  endorsedAt: string;
+}
+
+export interface HireRequest {
+  id: string;
+  toHandle: string;
+  toAddress: string;
+  fromName: string;
+  fromAddress: string;
+  title: string;
+  budget: number;
+  assetSymbol: AssetSymbol;
+  summary: string;
+  ipfsCid: string;
+  createdAt: string;
+}
+
+export interface ContractProof {
+  address: string;
+  label: string;
+  network: "TEIZA Devnet (36854461)";
+  verified: boolean;
+}
+
+export interface PortfolioProject {
+  id: string;
+  title: string;
+  tagline: string;
+  role: string;
+  summary: string;
+  tags: string[];
+  repoUrl?: string;
+  liveUrl?: string;
+  deployedContract?: string;
+  coverUri?: string;
+  ipfsCid: string;
+  txHash?: string;
+  verifiedOnTeiza: boolean;
+  shippedAt: string;
+}
+
+export interface EarningsPoint {
+  timestamp: number;
+  value: number;
+  label?: string;
+}
+
+export interface BuilderProfile {
+  handle: string;
+  displayName: string;
+  category: BuilderCategory;
+  address: string;
+  did: string;
+  avatarUri?: string;
+  ipfsCid?: string;
+  lastTxHash?: string;
+  bio: string;
+  location: string;
+  availability: AvailabilityStatus;
+  hourlyRateUsd?: number;
+  skills: string[];
+  github?: string;
+  xHandle?: string;
+  website?: string;
+  tier: ComplianceTier;
+  credentialCommitment?: string;
+  issuerLabel?: string;
+  totalEarnedUsd: number;
+  earningsByAsset: Partial<Record<AssetSymbol, number>>;
+  completedCount: number;
+  contractsDeployed: ContractProof[];
+  credentials: SoulboundCredential[];
+  certificates: Certificate[];
+  experience: ExperienceItem[];
+  endorsements: Endorsement[];
+  activityWeeks: number[]; // 112-day intensity 0..4
+  projects: PortfolioProject[];
+  earningsHistory: EarningsPoint[];
+  updatedAt: string;
+}
+
+export interface Submission {
+  id: string;
+  oppId: string;
+  builderHandle: string;
+  builderAddress: string;
+  builderTier: ComplianceTier;
+  projectTitle?: string;
+  track?: string;
+  demoUrl?: string;
+  summary: string;
+  submissionUri: string;
+  proofHash: string;
+  ipfsCid?: string;
+  txHash?: string;
+  submittedAt: string;
+  awardedAmount?: number;
+  awardedRank?: string;
+}
+
+export interface JudgingCriterion {
+  name: string;
+  weightPct: number;
+  desc: string;
+}
+
+export interface ListingResource {
+  label: string;
+  url: string;
+}
+
+export interface ListingComment {
+  id: string;
+  authorHandle: string;
+  authorName: string;
+  isSponsor?: boolean;
+  message: string;
+  createdAt: string;
+}
+
+export interface TimelineStep {
+  label: string;
+  date: string;
+  done?: boolean;
+}
+
+export interface PrizeTier {
+  rank: string;
+  amount: number;
+}
+
+export interface Opportunity {
+  id: string;
+  onChainId: number;
+  kind: OpportunityKind;
+  category: OpportunityCategory;
+  status: OpportunityStatus;
+  title: string;
+  sponsorName: string;
+  sponsorAddress: string;
+  sponsorVerified: boolean;
+  sponsorBio?: string;
+  assetSymbol: AssetSymbol;
+  totalBudget: number;
+  remainingBudget: number;
+  usdEquivalent: number;
+  minTier: ComplianceTier;
+  deadline: string;
+  summary: string;
+  requirements: string[];
+  skills?: string[];
+  judgingCriteria?: JudgingCriterion[];
+  resources?: ListingResource[];
+  timeline?: TimelineStep[];
+  comments?: ListingComment[];
+  prizeTiers: PrizeTier[];
+  tracks?: string[];
+  submissions: Submission[];
+  ipfsCid?: string;
+  txHash?: string;
+  isZeroYield: true;
+  createdAt: string;
+}
+
+export interface AuditReceipt {
+  id: string;
+  oppId: string;
+  oppTitle: string;
+  sponsorName: string;
+  sponsorAddress: string;
+  winnerHandle: string;
+  winnerAddress: string;
+  assetSymbol: AssetSymbol;
+  amount: number;
+  credentialTokenId: number;
+  credentialTitle: string;
+  proofHash: string;
+  txHash: string;
+  timestamp: string;
+}
+
+export const TIER_META: Record<
+  ComplianceTier,
+  { label: string; short: string; desc: string }
+> = {
+  0: {
+    label: "Tier 0 · Open Builder",
+    short: "Tier 0",
+    desc: "Wallet & social proofs only. Eligible for public TEIZA NEXA bounties and hackathons.",
+  },
+  1: {
+    label: "Tier 1 · Verified Talent (SSDID)",
+    short: "Tier 1 SSDID",
+    desc: "Privacy-preserving commitment attested by an IT Park, university, or ecosystem issuer. Zero PII on-chain.",
+  },
+  2: {
+    label: "Tier 2 · SOVRA Ready",
+    short: "Tier 2 SOVRA",
+    desc: "Consortium-cleared pass eligible to bid on permissioned TEIZA SOVRA RFPs, security audits, and gov tenders.",
+  },
+};
+
+export const AVAILABILITY_META: Record<
+  AvailabilityStatus,
+  { label: string; short: string; dotClass: string }
+> = {
+  available: {
+    label: "Available for Bounties & Gigs",
+    short: "Available",
+    dotClass: "bg-success",
+  },
+  "sovra-rfp": {
+    label: "Open to SOVRA Consortium RFPs",
+    short: "SOVRA RFPs",
+    dotClass: "bg-fg",
+  },
+  booked: {
+    label: "Currently Booked",
+    short: "Booked",
+    dotClass: "bg-fgMuted",
+  },
+};
+
+export const ASSET_USD_RATE: Record<AssetSymbol, number> = {
+  MYRC: 0.22,
+  USDC: 1,
+  TEIZA: 0.5,
+};
+
+export function fmtNumber(n: number, decimals = 0): string {
+  return n.toLocaleString("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+}
+
+export function fmtUsd(n: number): string {
+  return `$${n.toLocaleString("en-US", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  })}`;
+}
+
+export function fmtCompactUsd(n: number): string {
+  if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(2)}M`;
+  if (n >= 1_000) return `$${(n / 1_000).toFixed(1)}K`;
+  return `$${Math.round(n)}`;
+}
+
+export function shortAddr(addr: string): string {
+  if (!addr || addr.length < 10) return addr;
+  return `${addr.slice(0, 6)}…${addr.slice(-4)}`;
+}
+
+export function shortCid(cid?: string): string {
+  if (!cid) return "—";
+  if (cid.length <= 16) return cid;
+  return `${cid.slice(0, 10)}…${cid.slice(-6)}`;
+}
+
+export function daysUntil(isoDate: string): number {
+  const diff = new Date(isoDate).getTime() - Date.now();
+  return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
+}

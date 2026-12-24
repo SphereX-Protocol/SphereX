@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+web/node_modules/
+
+# Next.js / OpenNext / Cloudflare build outputs & caches
+web/.next/
+web/.open-next/
+web/.wrangler/
+web/.ipfs-cache/
+web/out/
+web/tsconfig.tsbuildinfo
+web/cloudflare-env.d.ts
+
+# Foundry build artifacts
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+web/.env
+web/.env.local
+contracts/.env
+!.env.example
+!web/.env.example
+!contracts/.env.example
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
