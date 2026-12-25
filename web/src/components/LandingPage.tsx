@@ -45,6 +45,7 @@ interface EcosystemPartner {
   darkSrc: string;
   lightSrc: string;
   heightClass: string;
+  monoMode: "solid" | "grayscale";
 }
 
 const ECOSYSTEM_PARTNERS: EcosystemPartner[] = [
@@ -52,22 +53,25 @@ const ECOSYSTEM_PARTNERS: EcosystemPartner[] = [
     name: "TEIZA",
     href: "https://www.teiza.com",
     darkSrc: "/images/partners/teiza-white.svg",
-    lightSrc: "/images/partners/teiza-blue.svg",
+    lightSrc: "/images/partners/teiza-white.svg",
     heightClass: "h-7 sm:h-8",
+    monoMode: "solid",
   },
   {
     name: "BLOX",
     href: "https://www.blox.my",
-    darkSrc: "/images/partners/blox-dark.svg",
+    darkSrc: "/images/partners/blox.svg",
     lightSrc: "/images/partners/blox.svg",
     heightClass: "h-7 sm:h-8",
+    monoMode: "solid",
   },
   {
     name: "MyDAC",
     href: "https://www.mydac.org.my",
-    darkSrc: "/images/partners/mydac-dark.svg",
+    darkSrc: "/images/partners/mydac.svg",
     lightSrc: "/images/partners/mydac.svg",
     heightClass: "h-6 sm:h-7",
+    monoMode: "solid",
   },
   {
     name: "TVET Malaysia",
@@ -75,6 +79,7 @@ const ECOSYSTEM_PARTNERS: EcosystemPartner[] = [
     darkSrc: "/images/partners/tvet-my-dark.png",
     lightSrc: "/images/partners/tvet-my.png",
     heightClass: "h-10 sm:h-11",
+    monoMode: "grayscale",
   },
 ];
 
@@ -229,10 +234,8 @@ export function LandingPage({ initialNetwork }: { initialNetwork: TeizaNetworkSt
               blockNumber={initialNetwork?.blockNumber || undefined}
               buttonClassName="md:hidden"
             />
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cta text-ctaFg">
-                <SphereXLogo className="h-5 w-5" />
-              </div>
+            <Link href="/" className="flex items-center gap-1.5">
+              <SphereXLogo className="h-6 w-6 text-fg" />
               <span className="text-[15px] font-semibold tracking-tight text-fg">
                 SphereX
               </span>
@@ -369,24 +372,34 @@ export function LandingPage({ initialNetwork }: { initialNetwork: TeizaNetworkSt
             {t("landing.ecosystemLabel")}
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-x-10 gap-y-6 sm:gap-x-14">
-            {ECOSYSTEM_PARTNERS.map((partner) => (
-              <a
-                key={partner.name}
-                href={partner.href}
-                target="_blank"
-                rel="noreferrer"
-                title={partner.name}
-                aria-label={partner.name}
-                className="inline-flex items-center justify-center opacity-80 transition duration-200 hover:scale-[1.03] hover:opacity-100"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={theme === "dark" ? partner.darkSrc : partner.lightSrc}
-                  alt={partner.name}
-                  className={`${partner.heightClass} w-auto object-contain`}
-                />
-              </a>
-            ))}
+            {ECOSYSTEM_PARTNERS.map((partner) => {
+              const filterClass =
+                partner.monoMode === "solid"
+                  ? theme === "dark"
+                    ? "brightness-0 invert"
+                    : "brightness-0"
+                  : theme === "dark"
+                    ? "grayscale contrast-125 brightness-110"
+                    : "grayscale contrast-125";
+              return (
+                <a
+                  key={partner.name}
+                  href={partner.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={partner.name}
+                  aria-label={partner.name}
+                  className="inline-flex items-center justify-center opacity-70 transition duration-200 hover:scale-[1.03] hover:opacity-100"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={theme === "dark" ? partner.darkSrc : partner.lightSrc}
+                    alt={partner.name}
+                    className={`${partner.heightClass} w-auto object-contain ${filterClass}`}
+                  />
+                </a>
+              );
+            })}
           </div>
         </div>
       </section>

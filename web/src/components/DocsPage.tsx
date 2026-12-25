@@ -260,10 +260,8 @@ export function DocsPage() {
         <div className="flex h-16 w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2.5">
             <MobileNavDrawer activePath="/docs" buttonClassName="md:hidden" />
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cta text-ctaFg">
-                <SphereXLogo className="h-5 w-5" />
-              </div>
+            <Link href="/" className="flex items-center gap-1.5">
+              <SphereXLogo className="h-6 w-6 text-fg" />
               <span className="text-[15px] font-semibold tracking-tight text-fg">SphereX</span>
             </Link>
             <span className="rounded-md bg-surface px-2 py-0.5 font-mono text-[10px] font-medium text-fgMuted">

@@ -216,10 +216,8 @@ export function LearnTrackPage({
       <header className="sticky top-0 z-30 w-full bg-canvas/90 backdrop-blur-md">
         <div className="flex h-16 w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-2.5">
-            <Link href="/" className="flex shrink-0 items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cta text-ctaFg">
-                <SphereXLogo className="h-5 w-5" />
-              </div>
+            <Link href="/" className="flex shrink-0 items-center">
+              <SphereXLogo className="h-6 w-6 text-fg" />
             </Link>
             <Link
               href="/learn"

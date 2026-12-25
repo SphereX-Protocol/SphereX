@@ -59,10 +59,8 @@ export function Header({
             blockNumber={blockNumber}
             buttonClassName="md:hidden"
           />
-          <Link href="/" className="flex shrink-0 items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cta text-ctaFg">
-              <SphereXLogo className="h-5 w-5" />
-            </div>
+          <Link href="/" className="flex shrink-0 items-center gap-1.5">
+            <SphereXLogo className="h-6 w-6 text-fg" />
             <span className="text-[15px] font-semibold tracking-tight text-fg">SphereX</span>
           </Link>
 

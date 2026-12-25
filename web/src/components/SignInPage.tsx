@@ -168,10 +168,8 @@ export function SignInPage() {
 
       {/* Minimal full-width top bar */}
       <header className="relative z-20 flex h-16 w-full items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cta text-ctaFg">
-            <SphereXLogo className="h-5 w-5" />
-          </div>
+        <Link href="/" className="flex items-center gap-1.5">
+          <SphereXLogo className="h-6 w-6 text-fg" />
           <span className="text-[15px] font-semibold tracking-tight text-fg">SphereX</span>
         </Link>
 

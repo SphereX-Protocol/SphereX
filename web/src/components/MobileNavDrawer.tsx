@@ -95,10 +95,8 @@ export function MobileNavDrawer({
 
             <div className="relative z-10 flex h-[100dvh] w-[84vw] max-w-[320px] flex-col overflow-y-auto bg-surface p-5 shadow-2xl">
               <div className="flex items-center justify-between">
-                <Link href="/" onClick={() => setOpen(false)} className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cta text-ctaFg">
-                    <SphereXLogo className="h-5 w-5" />
-                  </div>
+                <Link href="/" onClick={() => setOpen(false)} className="flex items-center gap-1.5">
+                  <SphereXLogo className="h-6 w-6 text-fg" />
                   <span className="text-[15px] font-semibold tracking-tight text-fg">SphereX</span>
                 </Link>
                 <button
