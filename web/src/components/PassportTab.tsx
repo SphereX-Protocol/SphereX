@@ -366,8 +366,8 @@ export function PassportTab({ onToast }: PassportTabProps) {
                 </span>
               )}
             </div>
-            <h1 className="mt-2.5 flex flex-wrap items-center gap-2 truncate text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
-              <span>{profile ? `${profile.handle}.teiza` : t("passport.claimHandleTitle")}</span>
+            <h1 className="mt-2.5 flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
+              <span className="truncate">{profile ? `${profile.handle}.teiza` : t("passport.claimHandleTitle")}</span>
               {profile && (
                 <VerifiedBadge tier={profile.tier} issuerLabel={profile.issuerLabel} size="md" />
               )}

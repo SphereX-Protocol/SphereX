@@ -169,7 +169,7 @@ export function BuildersTab() {
                   tier={b.tier}
                 />
                 <div className="min-w-0">
-                  <h2 className="flex items-center gap-1.5 truncate text-base font-semibold text-fg">
+                  <h2 className="flex items-center gap-1.5 text-base font-semibold text-fg">
                     <span className="truncate">{b.handle}.teiza</span>
                     <VerifiedBadge tier={b.tier} issuerLabel={b.issuerLabel} size="sm" />
                   </h2>
