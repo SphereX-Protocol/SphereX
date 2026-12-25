@@ -154,7 +154,7 @@ export function EarnTab() {
         </div>
       </div>
 
-      {/* Listings Feed — clicks route directly to /earn/[id] */}
+      {/* Listings Feed: clicks route directly to /earn/[id] */}
       <div className="space-y-2.5">
         {filtered.length === 0 ? (
           <div className="rounded-2xl bg-surface px-6 py-14 text-center text-xs text-fgMuted">

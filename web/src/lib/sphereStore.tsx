@@ -368,7 +368,7 @@ const SEED_HANDLE_VOUCHERS: HandleVoucher[] = [
   },
 ];
 
-const STORAGE_KEY = "spherex-state-v9";
+const STORAGE_KEY = "spherex-state-v10";
 const HANDLE_RE = /^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$/;
 
 const INITIAL_STATE: PersistedState = {
@@ -659,7 +659,7 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
       if (!HANDLE_RE.test(handle)) {
         return {
           ok: false,
-          error: "Handle must be 3–32 chars, lowercase letters, digits, or inner hyphens.",
+          error: "Handle must be 3 to 32 chars, lowercase letters, digits, or inner hyphens.",
         };
       }
 
@@ -1352,7 +1352,7 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
         builderHandle: recipient.handle,
         builderName: recipient.displayName,
         title: `TVET ${input.level} · ${input.field.trim()}`,
-        summary: `Self-claimed Malaysian TVET credential under NOSS ${normalizedNoss} via ${input.institution.trim()} (${input.authority}). Raw serial hashed locally — awaiting admin approval.`,
+        summary: `Self-claimed Malaysian TVET credential under NOSS ${normalizedNoss} via ${input.institution.trim()} (${input.authority}). Raw serial hashed locally, awaiting admin approval.`,
         proofUrl: input.proofUrl?.trim() || undefined,
         commitmentHash,
         tvetPayload: {
@@ -1676,7 +1676,7 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
           keccak256(toHex(`${recipient.did}|TVET|${tp.level}|${tp.nossCode}|${tp.authority}|${now}`));
         const title = `TVET ${tp.level} · ${tp.field}`;
         const issuerName = `${tp.authority} · ${tp.institution}`;
-        const description = `${tp.level} credential in ${tp.field} under NOSS ${tp.nossCode} issued by ${tp.institution} (${tp.authority}). Verified by ${reviewedBy} — 0 bytes PII on-chain.`;
+        const description = `${tp.level} credential in ${tp.field} under NOSS ${tp.nossCode} issued by ${tp.institution} (${tp.authority}). Verified by ${reviewedBy}, with 0 bytes PII on-chain.`;
 
         const pinned = await pinJson(
           {

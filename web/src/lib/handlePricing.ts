@@ -57,7 +57,7 @@ export function getHandleQuote(rawHandle: string): HandleQuote {
       priceMyrc: HANDLE_PRICING.len5Plus,
       tierLabel: "Standard (5+ chars)",
       eligibleForVoucher: true,
-      reason: "Enter a handle (3–32 chars).",
+      reason: "Enter a handle (3 to 32 chars).",
     };
   }
 
@@ -80,7 +80,7 @@ export function getHandleQuote(rawHandle: string): HandleQuote {
             ? "Short (4 chars)"
             : "Standard (5+ chars)",
       eligibleForVoucher: length >= 5,
-      reason: "Use 3–32 lowercase letters, digits, or inner hyphens.",
+      reason: "Use 3 to 32 lowercase letters, digits, or inner hyphens.",
     };
   }
 

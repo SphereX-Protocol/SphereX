@@ -261,7 +261,7 @@ export function PublicProfilePage({ handle }: { handle: string }) {
                             <button
                               type="button"
                               onClick={() => setAchievementsOpen(true)}
-                              aria-label={`${a.title} — View all achievements`}
+                              aria-label={`${a.title}: View all achievements`}
                               className="rounded-lg transition hover:scale-110 focus:outline-none"
                             >
                               <BadgeArtwork code={a.code} tier={a.tier} unlocked size="sm" />

@@ -495,7 +495,7 @@ export function SponsorTab({ onToast }: SponsorTabProps) {
         </div>
       </div>
 
-      {/* SECTION 1 — VERIFICATION APPROVAL QUEUE */}
+      {/* SECTION 1: VERIFICATION APPROVAL QUEUE */}
       {canAccessAdmin && section === "queue" && (
         <div className="space-y-4">
           <div className="flex flex-col justify-between gap-3 rounded-2xl bg-surface p-4 sm:flex-row sm:items-center">
@@ -626,7 +626,7 @@ export function SponsorTab({ onToast }: SponsorTabProps) {
                           {claim.reviewedBy && (
                             <p className="mt-2.5 text-[11px] text-fgMuted">
                               Reviewed by <span className="text-fg">{claim.reviewedBy}</span>
-                              {claim.reviewNote ? ` — "${claim.reviewNote}"` : ""}
+                              {claim.reviewNote ? `: "${claim.reviewNote}"` : ""}
                             </p>
                           )}
                         </div>
@@ -674,7 +674,7 @@ export function SponsorTab({ onToast }: SponsorTabProps) {
         </div>
       )}
 
-      {/* SECTION 2 — MANUAL ADMIN BADGE ASSIGN */}
+      {/* SECTION 2: MANUAL ADMIN BADGE ASSIGN */}
       {canAccessAdmin && section === "badges" && (
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="rounded-3xl bg-surface p-6 lg:col-span-7">
@@ -850,7 +850,7 @@ export function SponsorTab({ onToast }: SponsorTabProps) {
         </div>
       )}
 
-      {/* SECTION 3 — ESCROW & CERTIFICATES (existing sponsor tools) */}
+      {/* SECTION 3: ESCROW & CERTIFICATES (existing sponsor tools) */}
       {section === "escrow" && (
         <div className="space-y-6">
           <div className="grid gap-6 lg:grid-cols-12">

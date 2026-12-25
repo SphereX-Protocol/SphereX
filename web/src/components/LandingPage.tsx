@@ -39,20 +39,56 @@ interface Testimonial {
   handle?: string;
 }
 
-const ECOSYSTEM_PARTNERS = [
-  "TEIZA Foundation",
-  "MyDAC",
-  "BLOX · MYRC",
-  "IT Park Dushanbe",
-  "Malaysia Blockchain Consortium",
-  "Finran Group",
-  "TEIZA SOVRA",
+interface EcosystemPartner {
+  name: string;
+  href: string;
+  darkSrc: string;
+  lightSrc: string;
+  heightClass: string;
+}
+
+const ECOSYSTEM_PARTNERS: EcosystemPartner[] = [
+  {
+    name: "TEIZA",
+    href: "https://www.teiza.com",
+    darkSrc: "/images/partners/teiza-white.svg",
+    lightSrc: "/images/partners/teiza-blue.svg",
+    heightClass: "h-7 sm:h-8",
+  },
+  {
+    name: "FinranX",
+    href: "https://finranx.com",
+    darkSrc: "/images/partners/finranx-dark.png",
+    lightSrc: "/images/partners/finranx.png",
+    heightClass: "h-6 sm:h-7",
+  },
+  {
+    name: "BLOX",
+    href: "https://www.blox.my",
+    darkSrc: "/images/partners/blox-dark.svg",
+    lightSrc: "/images/partners/blox.svg",
+    heightClass: "h-7 sm:h-8",
+  },
+  {
+    name: "MyDAC",
+    href: "https://www.mydac.org.my",
+    darkSrc: "/images/partners/mydac-dark.svg",
+    lightSrc: "/images/partners/mydac.svg",
+    heightClass: "h-6 sm:h-7",
+  },
+  {
+    name: "TVET Malaysia",
+    href: "https://www.tvet.gov.my",
+    darkSrc: "/images/partners/tvet-my-dark.png",
+    lightSrc: "/images/partners/tvet-my.png",
+    heightClass: "h-10 sm:h-11",
+  },
 ];
 
 const TESTIMONIALS_ROW_1: Testimonial[] = [
   {
     quote:
-      "Claiming amira.teiza gave our team one verifiable Proof-of-Work link across every MYRC bounty and consortium audit — zero raw KYC documents ever touched the chain.",
+      "Claiming amira.teiza gave our team one verifiable Proof-of-Work link across every MYRC bounty and consortium audit, with zero raw KYC documents touching the chain.",
     name: "Amira Rahman",
     meta: "@amira · Engineer",
     handle: "amira",
@@ -66,7 +102,7 @@ const TESTIMONIALS_ROW_1: Testimonial[] = [
   },
   {
     quote:
-      "We ran our Dushanbe–KL developer track on SphereX and exported clean AuditReceipt JSON files for finance minutes after judging closed.",
+      "We ran our Dushanbe to KL developer track on SphereX and exported clean AuditReceipt JSON files for finance minutes after judging closed.",
     name: "IT Park Dushanbe",
     meta: "Corridor Hackathon Sponsor",
   },
@@ -122,7 +158,7 @@ const TESTIMONIALS_ROW_2: Testimonial[] = [
   },
   {
     quote:
-      "Public verification links for every certificate make hiring vetted TEIZA engineers effortless — no more guessing whether a GitHub fork is real.",
+      "Public verification links for every certificate make hiring vetted TEIZA engineers effortless. No more guessing whether a GitHub fork is real.",
     name: "Meridian ZK Lab",
     meta: "@devstudio · Engineer",
     handle: "devstudio",
@@ -278,7 +314,7 @@ export function LandingPage({ initialNetwork }: { initialNetwork: TeizaNetworkSt
         </div>
       </header>
 
-      {/* Section 1 — Pure Dither Hero Stage */}
+      {/* Section 1: Pure Dither Hero Stage */}
       <section className="relative flex min-h-[70vh] items-center overflow-hidden py-14 sm:min-h-[88vh] sm:py-28">
         <DitherBackground variant="hero" />
         <div
@@ -339,20 +375,30 @@ export function LandingPage({ initialNetwork }: { initialNetwork: TeizaNetworkSt
           <p className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-fgMuted">
             {t("landing.ecosystemLabel")}
           </p>
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 sm:gap-x-12">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-10 gap-y-6 sm:gap-x-14">
             {ECOSYSTEM_PARTNERS.map((partner) => (
-              <span
-                key={partner}
-                className="text-xs font-semibold tracking-tight text-fgSecondary transition hover:text-fg sm:text-[13px]"
+              <a
+                key={partner.name}
+                href={partner.href}
+                target="_blank"
+                rel="noreferrer"
+                title={partner.name}
+                aria-label={partner.name}
+                className="inline-flex items-center justify-center opacity-80 transition duration-200 hover:scale-[1.03] hover:opacity-100"
               >
-                {partner}
-              </span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={theme === "dark" ? partner.darkSrc : partner.lightSrc}
+                  alt={partner.name}
+                  className={`${partner.heightClass} w-auto object-contain`}
+                />
+              </a>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Section 2 — Regional Hubs & Dot-Matrix World Map */}
+      {/* Section 2: Regional Hubs & Dot-Matrix World Map */}
       <section className="mx-auto max-w-[1120px] px-4 py-20 sm:px-6 sm:py-28">
         <div className="text-center">
           <p className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-fgMuted">
@@ -416,7 +462,7 @@ export function LandingPage({ initialNetwork }: { initialNetwork: TeizaNetworkSt
         <CorridorWorldMap activeHubId={activeHubId} onSelectHub={setActiveHubId} />
       </section>
 
-      {/* Section 3 — Holographic Product Showcase ("spherex / productions") */}
+      {/* Section 3: Holographic Product Showcase ("spherex / productions") */}
       <section className="mx-auto max-w-[1120px] px-4 py-20 sm:px-6 sm:py-28">
         <div className="text-center">
           <div className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-fgMuted">
@@ -454,7 +500,7 @@ export function LandingPage({ initialNetwork }: { initialNetwork: TeizaNetworkSt
             href="/earn/opp-my-tj-hack"
             title="Hackathons"
             badge="2026 Corridor"
-            description="Malaysia–Tajikistan & ASEAN sovereign buildathons with audit receipts."
+            description="Malaysia to Tajikistan & ASEAN sovereign buildathons with audit receipts."
             imageSrc="/images/prod-hackathons.jpg"
           />
         </div>
@@ -541,7 +587,7 @@ export function LandingPage({ initialNetwork }: { initialNetwork: TeizaNetworkSt
         </div>
       </section>
 
-      {/* Section 4 — Full-Bleed Testimonials Marquee ("Love and Respect") */}
+      {/* Section 4: Full-Bleed Testimonials Marquee ("Love and Respect") */}
       <section className="py-20 sm:py-28">
         <div className="mx-auto max-w-[1120px] px-4 text-center sm:px-6">
           <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-fgMuted">
@@ -576,7 +622,7 @@ export function LandingPage({ initialNetwork }: { initialNetwork: TeizaNetworkSt
         </div>
       </section>
 
-      {/* Section 5 — Pure Dither Pre-Footer CTA ("be a part of history") */}
+      {/* Section 5: Pure Dither Pre-Footer CTA ("be a part of history") */}
       <section className="relative overflow-hidden py-24 text-center sm:py-32">
         <DitherBackground variant="band" />
         <div
@@ -608,7 +654,7 @@ export function LandingPage({ initialNetwork }: { initialNetwork: TeizaNetworkSt
         </div>
       </section>
 
-      {/* Section 6 — Wide Footer Band with Balanced Side Margins */}
+      {/* Section 6: Wide Footer Band with Balanced Side Margins */}
       <footer className="mx-auto w-full max-w-[1480px] px-4 sm:px-6 lg:px-10">
         <div className="relative w-full overflow-hidden rounded-t-[32px] bg-surface">
           {/* Subtle top specular hairline */}

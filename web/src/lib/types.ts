@@ -580,7 +580,7 @@ export function shortAddr(addr: string): string {
 }
 
 export function shortCid(cid?: string): string {
-  if (!cid) return "—";
+  if (!cid) return "-";
   if (cid.length <= 16) return cid;
   return `${cid.slice(0, 10)}…${cid.slice(-6)}`;
 }

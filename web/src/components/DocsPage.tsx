@@ -96,7 +96,7 @@ const BUILDER_ROLES = [
 const FAQS = [
   {
     q: "Do I need to know how to code to use SphereX?",
-    a: "Not at all. SphereX welcomes all 8 builder categories — including Designers, KOLs, Writers & Researchers, Community & Growth leads, Shariah & Legal reviewers, and BD & Ops contributors. Every open listing clearly tags the skills needed.",
+    a: "Not at all. SphereX welcomes all 8 builder categories, including Designers, Marketing & KOL creators, Writers & Researchers, Community & Growth leads, Shariah & Legal reviewers, and BD & Ops contributors. Every open listing clearly tags the skills needed.",
   },
   {
     q: "Can I try SphereX without installing a crypto wallet or buying tokens?",
@@ -112,15 +112,15 @@ const FAQS = [
   },
   {
     q: "What is an ERC-5192 Soulbound badge or certificate?",
-    a: "It is a permanently locked on-chain credential tied to your .teiza identity. Nobody can buy, sell, or transfer it — so when a sponsor or employer checks your /verify/[certId] link, they know you genuinely earned it.",
+    a: "It is a permanently locked on-chain credential tied to your .teiza identity. Nobody can buy, sell, or transfer it, so when a sponsor or employer checks your /verify/[certId] link, they know you genuinely earned it.",
   },
   {
     q: "What does Zero-Yield Ju'alah escrow mean?",
-    a: "In Islamic commercial law, Ju'alah is a reward-for-deliverable promise — just like a bounty or hackathon prize. Locked sponsor funds sit in strict isolation with 0% DeFi yield or staking, making them compliant for Shariah-certified assets like MYRC and institutional teams.",
+    a: "In Islamic commercial law, Ju'alah is a reward-for-deliverable promise, just like a bounty or hackathon prize. Locked sponsor funds sit in strict isolation with 0% DeFi yield or staking, making them compliant for Shariah-certified assets like MYRC and institutional teams.",
   },
   {
     q: "How do Malaysian TVET certificates (SKM / DKM / DLKM) work on SphereX?",
-    a: "Available exclusively for Malaysian (MY) builders, TVET graduates can add their JPK, MQA, or MTUN skills certification (SKM 1–3, DKM L4, or DLKM L5) from the Passport tab once their country is set to Malaysia. Certificate serial numbers are hashed locally with keccak256 (0 bytes raw PII on-chain), pinned as a verifiable W3C credential to IPFS, displayed as a TVET badge on your profile and directory card, and earn a Reputation Score boost (+50 to +100). Accredited issuers can also mint verified TVET certificates for MY profiles from the Sponsor Console.",
+    a: "Available exclusively for Malaysian (MY) builders, TVET graduates can add their JPK, MQA, or MTUN skills certification (SKM 1 to 3, DKM L4, or DLKM L5) from the Passport tab once their country is set to Malaysia. Certificate serial numbers are hashed locally with keccak256 (0 bytes raw PII on-chain), pinned as a verifiable W3C credential to IPFS, displayed as a TVET badge on your profile and directory card, and earn a Reputation Score boost (+50 to +100). Accredited issuers can also mint verified TVET certificates for MY profiles from the Sponsor Console.",
   },
   {
     q: "Where are my avatar, project metadata, and submissions stored?",
@@ -712,7 +712,7 @@ export function DocsPage() {
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
               <div className="rounded-2xl bg-inset p-5">
                 <Sparkles className="h-4 w-4 text-fg" />
-                <h3 className="mt-3 text-sm font-semibold text-fg">Reputation Score (0–1000)</h3>
+                <h3 className="mt-3 text-sm font-semibold text-fg">Reputation Score (0 to 1000)</h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-fgMuted">
                   Calculated from completed bounties, verified tier, shipped projects, certificates,
                   and auto-unlocking achievements.
@@ -797,7 +797,7 @@ export function DocsPage() {
             </h2>
             <p className="mt-1.5 text-sm leading-relaxed text-fgSecondary">
               In Islamic commercial jurisprudence, <strong className="text-fg">Ju&apos;alah</strong>{" "}
-              is a reward-for-deliverable promise — a natural match for bounties and hackathons.
+              is a reward-for-deliverable promise, a natural match for bounties and hackathons.
               Locked pools earn strictly zero speculative yield, fitting Shariah-certified assets
               like <strong className="text-fg">MYRC</strong>, <strong className="text-fg">MyDAC</strong>,
               and institutional procurement rules.
@@ -806,7 +806,7 @@ export function DocsPage() {
             <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {[
                 { step: "1", title: "Sponsor Locks Pool", desc: "Funds enter SphereXBountyEscrow in MYRC, TEIZA, or USDC." },
-                { step: "2", title: "0% Yield Isolation", desc: "Strictly segregated balance — no staking or DeFi lending." },
+                { step: "2", title: "0% Yield Isolation", desc: "Strictly segregated balance, with no staking or DeFi lending." },
                 { step: "3", title: "Deliverable Verified", desc: "Sponsor reviews submitted links & IPFS proofs." },
                 { step: "4", title: "Atomic Settlement", desc: "Payout + Soulbound badge + AuditReceipt in one tx." },
               ].map((s) => (

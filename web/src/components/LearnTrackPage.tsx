@@ -560,7 +560,7 @@ export function LearnTrackPage({
               </div>
 
               <h2 className="mt-4 text-2xl font-semibold tracking-tight text-fg">
-                {track.title} — Quiz
+                {track.title} Quiz
               </h2>
               <p className="mt-1.5 text-sm text-fgSecondary">
                 Answer all {track.quiz.length} questions below. Instant explanations appear after
@@ -583,10 +583,10 @@ export function LearnTrackPage({
                       <XCircle className="h-4 w-4" />
                     )}
                     <span>
-                      Score: {lastScore}% —{" "}
+                      Score: {lastScore}% ·{" "}
                       {lastScore >= 75
                         ? "Passed! Your certificate step is unlocked."
-                        : "Almost there — review the explanations and try again."}
+                        : "Almost there. Review the explanations and try again."}
                     </span>
                   </div>
                   {lastScore < 75 && (

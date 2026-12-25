@@ -73,7 +73,7 @@ export const tr: TranslationDict = {
   "opp.editSubmission": "Başvuruyu Düzenle",
   "opp.saveUpdatedSubmission": "Güncellemeyi Kaydet",
   "opp.submitAnchorProof": "Gönder ve Kanıtı Kaydet",
-  "opp.submissionsClosed": "Başvurular kapandı — son tarih geçti.",
+  "opp.submissionsClosed": "Başvurular kapandı. Son tarih geçti.",
   "opp.submissionReceived": "Başvuru Alındı",
   "opp.sealedBadge": "Bağlantılar son tarihe kadar gizli",
   "opp.sealedNotice": "Teslim bağlantıları son tarihe kadar gizli",
@@ -84,7 +84,7 @@ export const tr: TranslationDict = {
   "opp.claimHandleFirst": "Önce .teiza Adı Al →",
 
   "portfolio.newAccount": "Yeni Hesap",
-  "portfolio.welcomeClaim": "Hoş Geldiniz — .teiza Profilinizi Alın",
+  "portfolio.welcomeClaim": "Hoş Geldiniz: .teiza Profilinizi Alın",
   "portfolio.claimAndEdit": ".teiza Al ve Düzenle",
   "portfolio.examplePreview": "Örnek önizleme:",
   "portfolio.editProfile": "Profili Düzenle",
@@ -341,7 +341,7 @@ export const de: TranslationDict = {
   "opp.editSubmission": "Abgabe bearbeiten",
   "opp.saveUpdatedSubmission": "Änderungen speichern",
   "opp.submitAnchorProof": "Einreichen & Hash speichern",
-  "opp.submissionsClosed": "Einreichungen geschlossen — Frist abgelaufen.",
+  "opp.submissionsClosed": "Einreichungen geschlossen. Frist abgelaufen.",
   "opp.submissionReceived": "Abgabe erhalten",
   "opp.sealedBadge": "Links bis zur Frist versiegelt",
   "opp.sealedNotice": "Links bis zur Frist versiegelt",
@@ -352,7 +352,7 @@ export const de: TranslationDict = {
   "opp.claimHandleFirst": "Zuerst .teiza sichern →",
 
   "portfolio.newAccount": "Neues Konto",
-  "portfolio.welcomeClaim": "Willkommen — Sichere dir dein .teiza-Profil",
+  "portfolio.welcomeClaim": "Willkommen: Sichere dir dein .teiza-Profil",
   "portfolio.claimAndEdit": ".teiza sichern & bearbeiten",
   "portfolio.examplePreview": "Beispielvorschau:",
   "portfolio.editProfile": "Profil bearbeiten",
@@ -620,7 +620,7 @@ export const ja: TranslationDict = {
   "opp.claimHandleFirst": "先に .teiza を取得 →",
 
   "portfolio.newAccount": "新規アカウント",
-  "portfolio.welcomeClaim": "ようこそ — .teiza プロフィールを作成",
+  "portfolio.welcomeClaim": "ようこそ: .teiza プロフィールを作成",
   "portfolio.claimAndEdit": ".teiza を取得・編集",
   "portfolio.examplePreview": "プレビュー:",
   "portfolio.editProfile": "プロフィール編集",
@@ -888,7 +888,7 @@ export const ko: TranslationDict = {
   "opp.claimHandleFirst": "먼저 .teiza 이름 받기 →",
 
   "portfolio.newAccount": "새 계정",
-  "portfolio.welcomeClaim": "환영합니다 — .teiza 프로필 생성",
+  "portfolio.welcomeClaim": "환영합니다: .teiza 프로필 생성",
   "portfolio.claimAndEdit": ".teiza 받기 및 편집",
   "portfolio.examplePreview": "예시 미리보기:",
   "portfolio.editProfile": "프로필 편집",

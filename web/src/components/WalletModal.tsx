@@ -295,13 +295,13 @@ export function WalletModal() {
                 <div className="rounded-xl bg-surface p-3">
                   <div className="font-sans text-[10px] text-fgMuted">TTT Balance</div>
                   <div className="mt-1 font-medium text-fg">
-                    {account ? `${account.balanceFormatted} TTT` : "—"}
+                    {account ? `${account.balanceFormatted} TTT` : "-"}
                   </div>
                 </div>
                 <div className="rounded-xl bg-surface p-3">
                   <div className="font-sans text-[10px] text-fgMuted">Devnet Txs</div>
                   <div className="mt-1 font-medium text-fg">
-                    {account ? account.recentTxCount : "—"}
+                    {account ? account.recentTxCount : "-"}
                   </div>
                 </div>
               </div>

@@ -267,7 +267,7 @@ export function PortfolioTab({ onGoToPassport, onToast }: PortfolioTabProps) {
               <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-fgSecondary sm:text-sm">
                 Signed in as{" "}
                 <span className="font-mono text-fg">{email ?? shortAddr(address)}</span>. You
-                haven&apos;t claimed a <span className="font-medium text-fg">.teiza</span> handle yet —
+                haven&apos;t claimed a <span className="font-medium text-fg">.teiza</span> handle yet.
                 set up your profile to unlock PFP upload, projects, certificates, and TVET badges.
                 Below is a live example portfolio.
               </p>
@@ -461,7 +461,7 @@ export function PortfolioTab({ onGoToPassport, onToast }: PortfolioTabProps) {
                       <button
                         type="button"
                         onClick={() => setAchievementsOpen(true)}
-                        aria-label={`${a.title} — View all achievements`}
+                        aria-label={`${a.title}: View all achievements`}
                         className="rounded-lg transition hover:scale-110 focus:outline-none"
                       >
                         <BadgeArtwork code={a.code} tier={a.tier} unlocked size="sm" />

@@ -85,7 +85,7 @@ export function PortfolioV2Sections({
   const [eKind, setEKind] = useState<ExperienceItem["kind"]>("work");
   const [eRole, setERole] = useState("");
   const [eOrg, setEOrg] = useState("");
-  const [ePeriod, setEPeriod] = useState("2026 – Present");
+  const [ePeriod, setEPeriod] = useState("2026 to Present");
   const [eLocation, setELocation] = useState("");
   const [eSummary, setESummary] = useState("");
 
@@ -621,7 +621,7 @@ export function PortfolioV2Sections({
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="text"
-                placeholder="2025 – Present"
+                placeholder="2025 to Present"
                 value={ePeriod}
                 onChange={(e) => setEPeriod(e.target.value)}
                 className="rounded-xl bg-inset px-3.5 py-2.5 text-xs text-fg outline-none"

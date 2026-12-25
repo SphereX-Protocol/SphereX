@@ -847,7 +847,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
             </div>
           </div>
 
-          {/* TVET Malaysia Credential Card — Malaysia (MY) residents only */}
+          {/* TVET Malaysia Credential Card (Malaysia MY residents only) */}
           {(profile ? isMalaysianProfile(profile) : country === "MY") && (
           <div className="rounded-3xl bg-surface p-6">
             <div className="flex items-center justify-between gap-2">
@@ -941,7 +941,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
                 />
                 <input
                   type="text"
-                  placeholder="Cert Serial (optional, hashed locally — never stored)"
+                  placeholder="Cert Serial (optional, hashed locally, never stored)"
                   value={tvetSerial}
                   onChange={(e) => setTvetSerial(e.target.value)}
                   className="w-full rounded-xl bg-inset px-3.5 py-2.5 font-mono text-xs text-fg outline-none placeholder:text-fgMuted"
@@ -1054,13 +1054,13 @@ export function PassportTab({ onToast }: PassportTabProps) {
               <div className="rounded-xl bg-inset p-3.5">
                 <div className="font-sans text-[10px] text-fgMuted">Devnet Balance</div>
                 <div className="mt-1 text-sm font-medium text-fg">
-                  {account ? `${account.balanceFormatted} TTT` : "—"}
+                  {account ? `${account.balanceFormatted} TTT` : "-"}
                 </div>
               </div>
               <div className="rounded-xl bg-inset p-3.5">
                 <div className="font-sans text-[10px] text-fgMuted">Devnet Txs</div>
                 <div className="mt-1 text-sm font-medium text-fg">
-                  {account ? account.recentTxCount : "—"}
+                  {account ? account.recentTxCount : "-"}
                 </div>
               </div>
             </div>

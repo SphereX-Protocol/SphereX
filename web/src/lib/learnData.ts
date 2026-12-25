@@ -95,7 +95,7 @@ export const LEARN_TRACKS: LearnTrack[] = [
           },
           {
             heading: "TEIZA SOVRA (Layer 3 · Sovereign & Permissioned)",
-            body: "SOVRA is built for regulated institutions, banks, and national digital trade corridors (like Malaysia–Tajikistan with IT Park Dushanbe). It uses IBFT 2.0 consensus for under-3-second finality, in-country data residency, and read-only audit nodes for regulators — with no mandatory staking or speculative yield.",
+            body: "SOVRA is built for regulated institutions, banks, and national digital trade corridors (like Malaysia to Tajikistan with IT Park Dushanbe). It uses IBFT 2.0 consensus for under-3-second finality, in-country data residency, and read-only audit nodes for regulators, with no mandatory staking or speculative yield.",
             tip: "You always start on NEXA (Tier 0 Open). Upgrade into SOVRA opportunities only when you choose to apply for consortium-gated RFPs.",
           },
         ],
@@ -136,7 +136,7 @@ Explorer:     https://explorer.devnet.teiza.com`,
         takeaways: [
           "TEIZA Devnet runs on Chain ID 36854461 with test currency TTT.",
           "A .teiza handle maps directly to did:teiza:<handle> on-chain.",
-          "Never share your wallet seed phrase — SphereX only asks for SIWE signatures.",
+          "Never share your wallet seed phrase. SphereX only asks for SIWE signatures.",
         ],
       },
       {
@@ -153,7 +153,7 @@ Explorer:     https://explorer.devnet.teiza.com`,
           {
             heading: "The Three Progressive Tiers",
             body: "Tier 0 (Open) needs zero verification and unlocks public NEXA bounties and hackathons. Tier 1 (SSDID Verified) is attested by an ecosystem partner such as a university or IT Park. Tier 2 (SOVRA Ready) opens regulated enterprise RFPs and security audits.",
-            tip: "Every completed bounty, hackathon, or Learn track mints a permanently locked ERC-5192 Soulbound credential — nobody can buy or fake your reputation.",
+            tip: "Every completed bounty, hackathon, or Learn track mints a permanently locked ERC-5192 Soulbound credential. Nobody can buy or fake your reputation.",
           },
         ],
         takeaways: [
@@ -448,11 +448,11 @@ function transferFrom(address, address, uint256) public pure {
         sections: [
           {
             heading: "Read-Only Audit Node Design",
-            body: "Every payout on SphereX emits a structured AuditReceipt capturing the opportunity ID, sponsor address, winner handle, asset, amount, Soulbound token ID, and proof hash — mirroring TEIZA SOVRA read-only audit nodes.",
+            body: "Every payout on SphereX emits a structured AuditReceipt capturing the opportunity ID, sponsor address, winner handle, asset, amount, Soulbound token ID, and proof hash, mirroring TEIZA SOVRA read-only audit nodes.",
           },
           {
             heading: "Finance & Shariah Reconciliation",
-            body: "Inside the Sponsor Console (/app?tab=sponsor), organizers export receipts as JSON or CSV in one click, giving auditors deterministic proof of who was paid, why, and when — without exposing personal documents publicly.",
+            body: "Inside the Sponsor Console (/app?tab=sponsor), organizers export receipts as JSON or CSV in one click, giving auditors deterministic proof of who was paid, why, and when, without exposing personal documents publicly.",
           },
         ],
         takeaways: [
@@ -474,7 +474,7 @@ function transferFrom(address, address, uint256) public pure {
         ],
         correctIndex: 1,
         explanation:
-          "Ju'alah is an open promise of a defined reward upon completing a specified deliverable — making it ideal for Web3 bounties and hackathons.",
+          "Ju'alah is an open promise of a defined reward upon completing a specified deliverable, making it ideal for Web3 bounties and hackathons.",
       },
       {
         id: "sh-q2",
@@ -495,7 +495,7 @@ function transferFrom(address, address, uint256) public pure {
         ],
         correctIndex: 1,
         explanation:
-          "AuditReceipt records contain payout amount, asset, winner handle, Soulbound token ID, and proof hash — exportable as CSV or JSON.",
+          "AuditReceipt records contain payout amount, asset, winner handle, Soulbound token ID, and proof hash, exportable as CSV or JSON.",
       },
       {
         id: "sh-q4",
@@ -530,7 +530,7 @@ function transferFrom(address, address, uint256) public pure {
         title: "Translating TEIZA Into High-Signal Stories",
         readTimeMin: 6,
         summary:
-          "Skip hype slogans — explain real problems like cross-border settlement, zero-yield escrow, and data residency clearly.",
+          "Skip hype slogans. Explain real problems like cross-border settlement, zero-yield escrow, and data residency clearly.",
         sections: [
           {
             heading: "Lead With the Real-World Problem",
@@ -588,7 +588,7 @@ function transferFrom(address, address, uint256) public pure {
         ],
         takeaways: [
           "Keep your /u/[handle] portfolio updated with best threads, decks, and metrics.",
-          "Verified certificates boost both your Reputation Score (0–1000) and sponsor trust.",
+          "Verified certificates boost both your Reputation Score (0 to 1000) and sponsor trust.",
           "Signed peer endorsements unlock the Trusted by Peers achievement.",
         ],
       },
@@ -613,7 +613,7 @@ function transferFrom(address, address, uint256) public pure {
         options: [
           "Inside the listing's detail page (/earn/[id]) under Details & Judging Criteria",
           "Only after the deadline closes",
-          "Nowhere — judging is secret",
+          "Nowhere, judging is secret",
           "Inside your browser console",
         ],
         correctIndex: 0,

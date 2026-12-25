@@ -46,7 +46,7 @@ export function TvetBadge({ tvet, compact = false, linkToVerify = false }: TvetB
       unlocked={tvet.verified}
       pending={!tvet.verified}
       title={`${meta.label}`}
-      description={`${tvet.field} — ${tvet.institution}. ${
+      description={`${tvet.field} at ${tvet.institution}. ${
         tvet.verified
           ? "Verified Malaysian TVET credential with zero PII on-chain."
           : "Self-claimed credential awaiting JPK / MyDAC admin approval."
