@@ -357,12 +357,14 @@ export interface Submission {
   projectTitle?: string;
   track?: string;
   demoUrl?: string;
+  teammates?: string[];
   summary: string;
   submissionUri: string;
   proofHash: string;
   ipfsCid?: string;
   txHash?: string;
   submittedAt: string;
+  updatedAt?: string;
   awardedAmount?: number;
   awardedRank?: string;
 }
@@ -424,6 +426,8 @@ export interface Opportunity {
   comments?: ListingComment[];
   prizeTiers: PrizeTier[];
   tracks?: string[];
+  sealedSubmissions?: boolean;
+  contactUrl?: string;
   submissions: Submission[];
   ipfsCid?: string;
   txHash?: string;

@@ -14,6 +14,7 @@ import {
   writeAddProject,
   writeAttestTier,
   writeAwardAndDistribute,
+  writeCancelAndRefund,
   writeCreateOpportunity,
   writeIssueCertificate,
   writeRegisterOrUpdateProfile,
@@ -44,8 +45,10 @@ import {
   type ExperienceItem,
   type HandleVoucher,
   type HireRequest,
+  type JudgingCriterion,
   type LearnTrackProgress,
   type ListingComment,
+  type ListingResource,
   type Opportunity,
   type OpportunityCategory,
   type OpportunityKind,
@@ -185,6 +188,11 @@ interface CreateOpportunityInput {
   deadlineDays: number;
   summary: string;
   requirements: string[];
+  skills?: string[];
+  judgingCriteria?: JudgingCriterion[];
+  resources?: ListingResource[];
+  contactUrl?: string;
+  sealedSubmissions?: boolean;
   prizeTiers: PrizeTier[];
   tracks?: string[];
   provider?: unknown | null;
@@ -196,6 +204,7 @@ interface SubmitWorkInput {
   projectTitle?: string;
   track?: string;
   demoUrl?: string;
+  teammates?: string[];
   summary: string;
   submissionUri: string;
   provider?: unknown | null;
@@ -312,9 +321,17 @@ interface SphereStoreContextValue {
   createOpportunity: (
     input: CreateOpportunityInput
   ) => Promise<{ ok: boolean; opportunity?: Opportunity; ipfsCid?: string; error?: string }>;
+  cancelOpportunity: (
+    oppId: string,
+    sponsorAddress: string,
+    provider?: unknown | null
+  ) => { ok: boolean; refundedAmount?: number; error?: string };
   submitWork: (
     input: SubmitWorkInput
   ) => Promise<{ ok: boolean; proofHash?: string; ipfsCid?: string; txHash?: string; error?: string }>;
+  updateSubmission: (
+    input: SubmitWorkInput
+  ) => Promise<{ ok: boolean; proofHash?: string; ipfsCid?: string; error?: string }>;
   addOpportunityComment: (
     oppId: string,
     input: AddCommentInput
@@ -1059,6 +1076,9 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
         (b) => b.handle.toLowerCase() === normalizeHandle(toHandle)
       );
       if (!target) return { ok: false, error: "Builder not found." };
+      if (input.fromAddress.toLowerCase() === target.address.toLowerCase()) {
+        return { ok: false, error: "You cannot endorse your own profile." };
+      }
       if (!input.skill.trim() || !input.message.trim()) {
         return { ok: false, error: "Select a skill and write a short endorsement." };
       }
@@ -1067,6 +1087,13 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
         (b) => b.address.toLowerCase() === input.fromAddress.toLowerCase()
       );
       const fromHandle = fromProfile?.handle ?? input.fromAddress.slice(0, 8);
+      if (
+        (target.endorsements ?? []).some(
+          (e) => e.fromHandle.toLowerCase() === fromHandle.toLowerCase()
+        )
+      ) {
+        return { ok: false, error: "You have already endorsed this builder." };
+      }
       const fromName = fromProfile?.displayName ?? `${input.fromAddress.slice(0, 6)}…${input.fromAddress.slice(-4)}`;
       const now = new Date().toISOString();
 
@@ -1914,6 +1941,12 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
           isZeroYield: true,
           summary: input.summary.trim(),
           requirements: input.requirements,
+          skills: input.skills ?? [],
+          judgingCriteria: input.judgingCriteria ?? [],
+          resources: input.resources ?? [],
+          tracks: input.tracks ?? [],
+          sealedSubmissions: Boolean(input.sealedSubmissions),
+          contactUrl: input.contactUrl?.trim() || null,
           deadline,
         },
         `${id}-brief.json`
@@ -1957,6 +1990,11 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
         deadline,
         summary: input.summary.trim(),
         requirements: input.requirements.filter(Boolean),
+        skills: input.skills?.filter(Boolean),
+        judgingCriteria: input.judgingCriteria?.filter((j) => j.name.trim()),
+        resources: input.resources?.filter((r) => r.label.trim() && r.url.trim()),
+        contactUrl: input.contactUrl?.trim() || undefined,
+        sealedSubmissions: Boolean(input.sealedSubmissions),
         prizeTiers: input.prizeTiers.length
           ? input.prizeTiers
           : [{ rank: "1st Place", amount: input.totalBudget }],
@@ -1978,11 +2016,38 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
     [state, persist]
   );
 
+  const cancelOpportunity = useCallback(
+    (oppId: string, sponsorAddress: string, provider?: unknown | null) => {
+      const opp = state.opportunities.find((o) => o.id === oppId);
+      if (!opp) return { ok: false, error: "Opportunity not found." };
+      if (opp.status !== "open") {
+        return { ok: false, error: "Only open listings can be cancelled." };
+      }
+      const refundedAmount = opp.remainingBudget;
+      const opportunities = state.opportunities.map((o) =>
+        o.id === oppId ? { ...o, status: "cancelled" as const, remainingBudget: 0 } : o
+      );
+      persist({ ...state, opportunities });
+      if (provider && sponsorAddress) {
+        writeCancelAndRefund({
+          provider,
+          account: sponsorAddress,
+          onChainId: opp.onChainId,
+        }).catch(() => {});
+      }
+      return { ok: true, refundedAmount };
+    },
+    [state, persist]
+  );
+
   const submitWork = useCallback(
     async (input: SubmitWorkInput) => {
       const opp = state.opportunities.find((o) => o.id === input.oppId);
       if (!opp) return { ok: false, error: "Opportunity not found." };
       if (opp.status !== "open") return { ok: false, error: "This opportunity is closed." };
+      if (Date.now() > new Date(opp.deadline).getTime()) {
+        return { ok: false, error: "Submission deadline has passed." };
+      }
 
       const builder = state.builders.find(
         (b) => b.address.toLowerCase() === input.builderAddress.toLowerCase()
@@ -2000,11 +2065,19 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
         (s) => s.builderAddress.toLowerCase() === builder.address.toLowerCase()
       );
       if (already) {
-        return { ok: false, error: "You have already submitted to this opportunity." };
+        return { ok: false, error: "You have already submitted. Use Edit Submission to update." };
       }
       if (!input.submissionUri.trim()) {
         return { ok: false, error: "Provide a GitHub, demo, or deliverable link." };
       }
+
+      const cleanTeammates = Array.from(
+        new Set(
+          (input.teammates ?? [])
+            .map((h) => normalizeHandle(h.replace(/^@/, "")))
+            .filter((h) => h && h !== builder.handle.toLowerCase())
+        )
+      );
 
       const proofHash = keccak256(
         toHex(`${opp.id}|${builder.address}|${input.submissionUri.trim()}|${Date.now()}`)
@@ -2015,7 +2088,9 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
           type: "SphereXSubmission",
           oppId: opp.id,
           builderDid: builder.did,
+          teammates: cleanTeammates,
           submissionUri: input.submissionUri.trim(),
+          demoUrl: input.demoUrl?.trim() || null,
           summary: input.summary.trim(),
           proofHash,
           submittedAt: new Date().toISOString(),
@@ -2048,6 +2123,7 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
         projectTitle: input.projectTitle?.trim() || undefined,
         track: input.track?.trim() || undefined,
         demoUrl: input.demoUrl?.trim() || undefined,
+        teammates: cleanTeammates.length > 0 ? cleanTeammates : undefined,
         summary: input.summary.trim() || "Submitted deliverable on TEIZA Devnet.",
         submissionUri: input.submissionUri.trim(),
         proofHash,
@@ -2062,6 +2138,86 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
 
       persist({ ...state, opportunities });
       return { ok: true, proofHash, ipfsCid: pinned.cid, txHash };
+    },
+    [state, persist]
+  );
+
+  const updateSubmission = useCallback(
+    async (input: SubmitWorkInput) => {
+      const opp = state.opportunities.find((o) => o.id === input.oppId);
+      if (!opp) return { ok: false, error: "Opportunity not found." };
+      if (opp.status !== "open") return { ok: false, error: "This opportunity is closed." };
+      if (Date.now() > new Date(opp.deadline).getTime()) {
+        return { ok: false, error: "Cannot edit submission after deadline has passed." };
+      }
+
+      const existingSub = opp.submissions.find(
+        (s) => s.builderAddress.toLowerCase() === input.builderAddress.toLowerCase()
+      );
+      if (!existingSub) {
+        return { ok: false, error: "Submission not found." };
+      }
+      if (existingSub.awardedAmount) {
+        return { ok: false, error: "Awarded submissions can no longer be edited." };
+      }
+      if (!input.submissionUri.trim()) {
+        return { ok: false, error: "Provide a GitHub, demo, or deliverable link." };
+      }
+
+      const cleanTeammates = Array.from(
+        new Set(
+          (input.teammates ?? [])
+            .map((h) => normalizeHandle(h.replace(/^@/, "")))
+            .filter((h) => h && h !== existingSub.builderHandle.toLowerCase())
+        )
+      );
+
+      const updatedAt = new Date().toISOString();
+      const proofHash = keccak256(
+        toHex(`${opp.id}|${existingSub.builderAddress}|${input.submissionUri.trim()}|${updatedAt}`)
+      );
+
+      const pinned = await pinJson(
+        {
+          type: "SphereXSubmissionUpdate",
+          oppId: opp.id,
+          builderHandle: existingSub.builderHandle,
+          teammates: cleanTeammates,
+          submissionUri: input.submissionUri.trim(),
+          demoUrl: input.demoUrl?.trim() || null,
+          summary: input.summary.trim(),
+          proofHash,
+          updatedAt,
+        },
+        `${opp.id}-${existingSub.builderHandle}-submission-v2.json`
+      );
+
+      const opportunities = state.opportunities.map((o) =>
+        o.id === opp.id
+          ? {
+              ...o,
+              submissions: o.submissions.map((s) =>
+                s.id === existingSub.id
+                  ? {
+                      ...s,
+                      projectTitle: input.projectTitle?.trim() || undefined,
+                      track: input.track?.trim() || undefined,
+                      demoUrl: input.demoUrl?.trim() || undefined,
+                      teammates: cleanTeammates.length > 0 ? cleanTeammates : undefined,
+                      summary: input.summary.trim() || s.summary,
+                      submissionUri: input.submissionUri.trim(),
+                      proofHash,
+                      ipfsCid: pinned.cid ?? s.ipfsCid,
+                      updatedAt,
+                    }
+                  : s
+              ),
+            }
+          : o
+      );
+
+      persist({ ...state, opportunities });
+      return { ok: true, proofHash, ipfsCid: pinned.cid ?? existingSub.ipfsCid };
     },
     [state, persist]
   );
@@ -2172,6 +2328,36 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
             : s
         );
 
+        // Credit any registered co-builder teammates with a Soulbound hackathon/bounty badge
+        if (sub?.teammates && sub.teammates.length > 0) {
+          for (const tmHandle of sub.teammates) {
+            const tmIdx = updatedBuilders.findIndex(
+              (b) => b.handle.toLowerCase() === tmHandle.toLowerCase()
+            );
+            if (tmIdx === -1 || tmIdx === idx) continue;
+            const tmTokenId = tokenCursor++;
+            const tmCred: SoulboundCredential = {
+              id: `cred-${tmTokenId}`,
+              tokenId: tmTokenId,
+              kind: opp.kind,
+              title: `Team · ${w.rank} · ${opp.title}`,
+              issuer: opp.sponsorName,
+              refId: opp.id,
+              awardAmount: 0,
+              assetSymbol: opp.assetSymbol,
+              proofHash,
+              issuedAt: now,
+              locked: true,
+            };
+            updatedBuilders[tmIdx] = {
+              ...updatedBuilders[tmIdx],
+              completedCount: updatedBuilders[tmIdx].completedCount + 1,
+              credentials: [tmCred, ...updatedBuilders[tmIdx].credentials],
+              updatedAt: now,
+            };
+          }
+        }
+
         newReceipts.push({
           id: `rcpt-${tokenId}`,
           oppId: opp.id,
@@ -2262,7 +2448,9 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
       submitHireRequest,
       attestBuilderTier,
       createOpportunity,
+      cancelOpportunity,
       submitWork,
+      updateSubmission,
       addOpportunityComment,
       awardWinners,
       resetDemoState,
@@ -2294,7 +2482,9 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
       submitHireRequest,
       attestBuilderTier,
       createOpportunity,
+      cancelOpportunity,
       submitWork,
+      updateSubmission,
       addOpportunityComment,
       awardWinners,
       resetDemoState,

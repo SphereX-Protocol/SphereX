@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { Moon, Search, Sun, Wallet } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 import { useSphereStore } from "@/lib/sphereStore";
 import { shortAddr } from "@/lib/types";
 import { BuilderAvatar } from "./BuilderAvatar";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import { MobileNavDrawer } from "./MobileNavDrawer";
 import { SphereXLogo } from "./SphereXLogo";
 import { useWallet } from "./WalletContext";
@@ -31,16 +33,17 @@ export function Header({
   blockNumber,
 }: HeaderProps) {
   const { address } = useWallet();
+  const { t } = useI18n();
   const { opportunities, verificationClaims, getProfileByAddress } = useSphereStore();
   const profile = getProfileByAddress(address);
   const openCount = opportunities.filter((o) => o.status === "open").length;
   const pendingClaimsCount = verificationClaims.filter((c) => c.status === "pending").length;
 
   const navItems: Array<{ id: AppTabId; label: string; badge?: number }> = [
-    { id: "earn", label: "Earn", badge: openCount },
-    { id: "passport", label: "Passport" },
-    { id: "builders", label: "Builders" },
-    { id: "sponsor", label: "Sponsor", badge: pendingClaimsCount > 0 ? pendingClaimsCount : undefined },
+    { id: "earn", label: t("nav.earn"), badge: openCount },
+    { id: "passport", label: t("nav.passport") },
+    { id: "builders", label: t("nav.builders") },
+    { id: "sponsor", label: t("nav.sponsor"), badge: pendingClaimsCount > 0 ? pendingClaimsCount : undefined },
   ];
 
   return (
@@ -85,18 +88,20 @@ export function Header({
               href="/learn"
               className="inline-flex h-9 items-center rounded-lg px-3.5 text-[13px] font-medium text-fgSecondary transition hover:text-fg"
             >
-              Learn
+              {t("nav.learn")}
             </Link>
             <Link
               href="/docs"
               className="inline-flex h-9 items-center rounded-lg px-3.5 text-[13px] font-medium text-fgSecondary transition hover:text-fg"
             >
-              Docs
+              {t("nav.docs")}
             </Link>
           </nav>
         </div>
 
         <div className="flex items-center gap-2">
+          <LanguageSwitcher className="hidden sm:block" />
+
           <button
             type="button"
             onClick={onOpenSearch}
@@ -142,7 +147,7 @@ export function Header({
               className="inline-flex h-9 items-center gap-2 rounded-lg bg-cta px-4 text-xs font-semibold text-ctaFg transition hover:bg-ctaHover"
             >
               <Wallet className="h-3.5 w-3.5" />
-              <span>Sign In</span>
+              <span>{t("nav.signIn")}</span>
             </Link>
           )}
         </div>

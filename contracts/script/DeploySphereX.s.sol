@@ -19,6 +19,7 @@ contract DeploySphereX is TestBase {
         SphereXBountyEscrow escrow = new SphereXBountyEscrow(address(identity), address(credentials));
 
         credentials.setAuthorizedMinter(address(escrow), true);
+        escrow.setRequireHandleToSubmit(true);
         address deployer = vm.addr(deployerPk);
         identity.setFeeConfig(address(myrc), deployer, 500 ether, 100 ether, 10 ether);
         identity.createVoucher(keccak256("TEIZA-HACK-2026"), 100);

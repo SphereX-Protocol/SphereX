@@ -17,6 +17,7 @@ import {
   Sparkles,
   Wallet,
 } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 import { useSphereStore } from "@/lib/sphereStore";
 import { getHandleQuote } from "@/lib/handlePricing";
 import { TEIZA_DEVNET } from "@/lib/teiza";
@@ -49,6 +50,7 @@ const ISSUER_OPTIONS = [
 
 export function PassportTab({ onToast }: PassportTabProps) {
   const { address, email, account, openModal, getProvider } = useWallet();
+  const { t } = useI18n();
   const {
     verificationClaims,
     handleVouchers,
@@ -123,17 +125,15 @@ export function PassportTab({ onToast }: PassportTabProps) {
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-inset text-fg">
           <Wallet className="h-5 w-5" />
         </div>
-        <h2 className="mt-4 text-xl font-semibold text-fg">Connect to Claim Your .teiza Passport</h2>
+        <h2 className="mt-4 text-xl font-semibold text-fg">{t("passport.connectTitle")}</h2>
         <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-fgSecondary sm:text-sm">
-          Connect MetaMask/Rabby or preview a live builder profile (like{" "}
-          <span className="font-medium text-fg">amira.teiza</span>) to explore W3C DID credentials
-          and Soulbound Proof-of-Work badges.
+          {t("passport.connectSubtitle")}
         </p>
         <Link
           href="/signin?next=%2Fapp%3Ftab%3Dpassport"
           className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-cta px-6 py-3 text-xs font-medium text-ctaFg transition hover:bg-ctaHover"
         >
-          Sign In or Connect Wallet
+          {t("passport.signInConnect")}
         </Link>
       </div>
     );
@@ -367,7 +367,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
               )}
             </div>
             <h1 className="mt-2.5 flex flex-wrap items-center gap-2 truncate text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
-              <span>{profile ? `${profile.handle}.teiza` : "Claim Your .teiza Handle"}</span>
+              <span>{profile ? `${profile.handle}.teiza` : t("passport.claimHandleTitle")}</span>
               {profile && (
                 <VerifiedBadge tier={profile.tier} issuerLabel={profile.issuerLabel} size="md" />
               )}
@@ -394,7 +394,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
                 className="inline-flex items-center gap-1.5 rounded-xl bg-inset px-3.5 py-2.5 text-xs font-medium text-fg hover:bg-elevated"
               >
                 {copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
-                Copy Link
+                {copied ? t("common.copied") : t("passport.copyLink")}
               </button>
               <button
                 type="button"
@@ -402,13 +402,13 @@ export function PassportTab({ onToast }: PassportTabProps) {
                 className="inline-flex items-center gap-1.5 rounded-xl bg-inset px-3.5 py-2.5 text-xs font-medium text-fg hover:bg-elevated"
               >
                 <Download className="h-3.5 w-3.5" />
-                Export W3C JSON
+                {t("passport.exportW3c")}
               </button>
               <Link
                 href={`/u/${profile.handle}`}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-cta px-4 py-2.5 text-xs font-medium text-ctaFg hover:bg-ctaHover"
               >
-                Public Resume
+                {t("passport.publicResume")}
                 <ExternalLink className="h-3.5 w-3.5" />
               </Link>
             </>
@@ -430,7 +430,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
         <div className="space-y-6 lg:col-span-7">
           <div className="rounded-3xl bg-surface p-6">
             <h2 className="text-base font-semibold text-fg">
-              {profile ? "Sovereign Profile Metadata" : "Register .teiza Handle"}
+              {profile ? t("passport.profileMetadata") : t("passport.registerHandle")}
             </h2>
             <p className="mt-1 text-xs text-fgMuted">
               Bound on-chain via SphereXIdentity.sol on TEIZA Devnet (36854461).
@@ -439,7 +439,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
             <div className="mt-5 grid gap-3.5 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-[11px] font-medium text-fgSecondary">
-                  Handle (.teiza)
+                  {t("passport.handleLabel")}
                 </label>
                 <div className="flex items-center rounded-xl bg-inset px-3">
                   <input
@@ -454,7 +454,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
               </div>
               <div>
                 <label className="mb-1 block text-[11px] font-medium text-fgSecondary">
-                  Display Name
+                  {t("passport.displayNameLabel")}
                 </label>
                 <input
                   type="text"
@@ -466,7 +466,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
               </div>
               <div>
                 <label className="mb-1 block text-[11px] font-medium text-fgSecondary">
-                  Location
+                  {t("passport.locationLabel")}
                 </label>
                 <input
                   type="text"
@@ -478,7 +478,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
               </div>
               <div>
                 <label className="mb-1 block text-[11px] font-medium text-fgSecondary">
-                  GitHub Username
+                  {t("passport.githubLabel")}
                 </label>
                 <input
                   type="text"
@@ -490,7 +490,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
               </div>
               <div>
                 <label className="mb-1 block text-[11px] font-medium text-fgSecondary">
-                  X / Twitter
+                  {t("passport.xLabel")}
                 </label>
                 <div className="flex items-center rounded-xl bg-inset px-3">
                   <span className="font-mono text-[11px] text-fgMuted">@</span>
@@ -505,7 +505,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
               </div>
               <div>
                 <label className="mb-1 block text-[11px] font-medium text-fgSecondary">
-                  Website
+                  {t("passport.websiteLabel")}
                 </label>
                 <input
                   type="url"
@@ -517,7 +517,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
               </div>
               <div>
                 <label className="mb-1 block text-[11px] font-medium text-fgSecondary">
-                  Hourly Rate (USD/hr, optional)
+                  {t("passport.hourlyRateLabel")}
                 </label>
                 <input
                   type="number"
@@ -531,7 +531,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
               </div>
               <div>
                 <label className="mb-1 block text-[11px] font-medium text-fgSecondary">
-                  Builder Category
+                  {t("passport.categoryLabel")}
                 </label>
                 <select
                   aria-label="Builder category"
@@ -548,7 +548,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
               </div>
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-[11px] font-medium text-fgSecondary">
-                  Skills (comma-separated)
+                  {t("passport.skillsLabel")}
                 </label>
                 <input
                   type="text"
@@ -558,7 +558,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-[11px] font-medium text-fgSecondary">Bio</label>
+                <label className="mb-1 block text-[11px] font-medium text-fgSecondary">{t("passport.bioLabel")}</label>
                 <textarea
                   rows={3}
                   placeholder="What are you building on TEIZA?"
@@ -593,14 +593,14 @@ export function PassportTab({ onToast }: PassportTabProps) {
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <div className="font-mono text-[10px] uppercase tracking-wider text-fgMuted">
-                              Anti-Sybil Handle Fee · {quote.tierLabel}
+                              {t("passport.handleFeeLabel", { tier: quote.tierLabel })}
                             </div>
                             <div className="mt-1 font-medium text-fg">
                               {quote.reserved ? (
                                 <span className="text-danger">{quote.reason}</span>
                               ) : voucherActive ? (
                                 <span className="text-success">
-                                  0 MYRC · Voucher {matchedVoucher?.code} applied (1 yr)
+                                  {t("passport.voucherApplied", { code: matchedVoucher?.code ?? "" })}
                                 </span>
                               ) : (
                                 <span>
@@ -632,7 +632,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
                           <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
                             <input
                               type="text"
-                              placeholder="Optional voucher code (e.g. TEIZA-HACK-2026)"
+                              placeholder={t("passport.voucherPlaceholder")}
                               value={voucherCode}
                               onChange={(e) => setVoucherCode(e.target.value)}
                               className="min-w-0 flex-1 rounded-xl bg-surface px-3 py-2 font-mono text-[11px] uppercase text-fg outline-none placeholder:normal-case placeholder:text-fgMuted"
@@ -652,8 +652,8 @@ export function PassportTab({ onToast }: PassportTabProps) {
                             Active .teiza Registration
                           </div>
                           <div className="mt-1 text-fg">
-                            <span className="font-medium text-success">0 MYRC</span> · Free
-                            metadata updates
+                            <span className="font-medium text-success">0 MYRC</span> ·{" "}
+                            {t("passport.freeMetadataUpdate")}
                             {profile?.handleExpiresAt && (
                               <span className="text-fgMuted">
                                 {" "}
@@ -671,8 +671,8 @@ export function PassportTab({ onToast }: PassportTabProps) {
                             className="rounded-xl bg-surface px-3.5 py-2 text-[11px] font-medium text-fg transition hover:bg-elevated disabled:opacity-50"
                           >
                             {renewing
-                              ? "Renewing…"
-                              : `Renew +1 yr (${currentQuote.priceMyrc} MYRC)`}
+                              ? t("common.loading")
+                              : t("passport.renewOneYear", { price: currentQuote.priceMyrc })}
                           </button>
                         )}
                       </div>
@@ -687,12 +687,12 @@ export function PassportTab({ onToast }: PassportTabProps) {
                   >
                     <Sparkles className="h-3.5 w-3.5" />
                     {saving
-                      ? "Pinning to IPFS…"
+                      ? t("common.loading")
                       : isChangingHandle
                         ? voucherActive
-                          ? "Redeem Voucher & Claim .teiza (0 MYRC)"
-                          : `Pay ${displayFee} MYRC & Claim .teiza`
-                        : "Save & Pin to IPFS (Free)"}
+                          ? t("passport.redeemVoucherClaim")
+                          : t("passport.payAndClaim", { price: displayFee })
+                        : t("passport.saveFree")}
                   </button>
                 </div>
               );
@@ -704,7 +704,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-base font-semibold text-fg">
-                  ERC-5192 Soulbound Credentials
+                  {t("passport.soulboundGallery")}
                 </h2>
                 <p className="mt-0.5 text-xs text-fgMuted">
                   Non-transferable Proof-of-Work badges minted atomically on payout or attestation.
@@ -750,12 +750,10 @@ export function PassportTab({ onToast }: PassportTabProps) {
           <div className="rounded-3xl bg-surface p-6">
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-success" />
-              <h2 className="text-base font-semibold text-fg">SSDID Verification Tiers</h2>
+              <h2 className="text-base font-semibold text-fg">{t("passport.ssdidTitle")}</h2>
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-fgSecondary">
-              Upgrade your selective-disclosure tier to unlock institutional bounties and SOVRA
-              consortium RFPs. Only a <span className="font-mono text-fg">bytes32</span> commitment
-              hash is stored on-chain.
+              {t("passport.ssdidSubtitle")}
             </p>
 
             {profile?.credentialCommitment && (
@@ -809,7 +807,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
                       </span>
                     ) : (
                       <span className="shrink-0 rounded-md bg-surface px-2 py-0.5 font-mono text-[9px] text-fgSecondary">
-                        Request
+                        {t("passport.requestTier")}
                       </span>
                     )}
                   </button>
@@ -830,7 +828,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <GraduationCap className="h-4 w-4 text-fg" />
-                <h2 className="text-base font-semibold text-fg">TVET Malaysia Badge</h2>
+                <h2 className="text-base font-semibold text-fg">{t("passport.tvetTitle")}</h2>
               </div>
               {profile?.tvet && (
                 <button
@@ -838,14 +836,12 @@ export function PassportTab({ onToast }: PassportTabProps) {
                   onClick={() => setShowTvetForm((prev) => !prev)}
                   className="text-[11px] font-medium text-fgSecondary hover:text-fg"
                 >
-                  {showTvetForm ? "Cancel" : "Update"}
+                  {showTvetForm ? t("common.cancel") : "Update"}
                 </button>
               )}
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-fgSecondary">
-              Attach your Malaysian <strong className="text-fg">SKM / DKM / DLKM</strong> skills
-              certificate (JPK, MQA, or MTUN). Your cert serial is hashed locally with{" "}
-              <span className="font-mono text-fg">keccak256</span> — zero raw ID stored on-chain.
+              {t("passport.tvetSubtitle")}
             </p>
 
             {profile?.tvet && !showTvetForm ? (
@@ -945,10 +941,10 @@ export function PassportTab({ onToast }: PassportTabProps) {
                 >
                   <GraduationCap className="h-3.5 w-3.5" />
                   {savingTvet
-                    ? "Submitting Claim…"
+                    ? t("common.loading")
                     : profile
-                      ? "Submit TVET for Verification"
-                      : "Claim .teiza Handle First"}
+                      ? t("passport.submitTvet")
+                      : t("passport.claimHandleTitle")}
                 </button>
               </div>
             )}
@@ -962,7 +958,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
             return (
               <div className="rounded-3xl bg-surface p-6">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-base font-semibold text-fg">My Verification Requests</h2>
+                  <h2 className="text-base font-semibold text-fg">{t("passport.myRequests")}</h2>
                   <Link
                     href="/app?tab=sponsor"
                     className="font-mono text-[10px] text-fgMuted underline hover:text-fg"
@@ -1011,7 +1007,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
           })()}
 
           <div className="rounded-3xl bg-surface p-6">
-            <h2 className="text-base font-semibold text-fg">On-Chain Proof of Ship</h2>
+            <h2 className="text-base font-semibold text-fg">{t("passport.proofOfShip")}</h2>
             <p className="mt-1 text-xs text-fgMuted">
               Live TEIZA Devnet telemetry for {shortAddr(address)}.
             </p>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowRight, Award, Search } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 import { useSphereStore } from "@/lib/sphereStore";
 import {
   AVAILABILITY_META,
@@ -19,6 +20,7 @@ import { VerifiedBadge } from "./VerifiedBadge";
 
 export function BuildersTab() {
   const { builders } = useSphereStore();
+  const { t } = useI18n();
   const [query, setQuery] = useState("");
   const [tierFilter, setTierFilter] = useState<"all" | ComplianceTier>("all");
   const [categoryFilter, setCategoryFilter] = useState<"all" | BuilderCategory>("all");
@@ -60,14 +62,13 @@ export function BuildersTab() {
     <div className="space-y-6">
       <div className="rounded-3xl bg-surface p-6 sm:p-8">
         <span className="rounded-full bg-inset px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-wider text-fgSecondary">
-          Verified Proof-of-Work
+          {t("builders.eyebrow")}
         </span>
         <h1 className="mt-3 text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
-          Builder Leaderboard &amp; Directory
+          {t("builders.title")}
         </h1>
         <p className="mt-1.5 max-w-xl text-xs text-fgSecondary sm:text-sm">
-          Discover top contributors across Malaysia, Tajikistan, and the broader TEIZA ecosystem.
-          Every ranking is backed by locked ERC-5192 credentials and audit receipts.
+          {t("builders.subtitle")}
         </p>
 
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -77,23 +78,23 @@ export function BuildersTab() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search handle, skill, or city..."
+              placeholder={t("builders.searchPlaceholder")}
               className="w-full bg-transparent text-xs text-fg outline-none placeholder:text-fgMuted"
             />
           </div>
           <div className="flex flex-wrap gap-1.5">
-            {(["all", 2, 1, 0] as const).map((t) => (
+            {(["all", 2, 1, 0] as const).map((tier) => (
               <button
-                key={String(t)}
+                key={String(tier)}
                 type="button"
-                onClick={() => setTierFilter(t)}
+                onClick={() => setTierFilter(tier)}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
-                  tierFilter === t
+                  tierFilter === tier
                     ? "bg-cta text-ctaFg"
                     : "bg-inset text-fgSecondary hover:bg-elevated hover:text-fg"
                 }`}
               >
-                {t === "all" ? "All Tiers" : TIER_META[t].short}
+                {tier === "all" ? t("builders.allTiers") : TIER_META[tier].short}
               </button>
             ))}
             <button
@@ -105,7 +106,7 @@ export function BuildersTab() {
                   : "bg-inset text-fgSecondary hover:bg-elevated hover:text-fg"
               }`}
             >
-              TVET Certified ({tvetCount})
+              {t("builders.tvetCertified")} ({tvetCount})
             </button>
           </div>
         </div>
@@ -120,7 +121,7 @@ export function BuildersTab() {
                 : "bg-inset text-fgMuted hover:text-fg"
             }`}
           >
-            All Categories ({builders.length})
+            {t("builders.allRoles")} ({builders.length})
           </button>
           {BUILDER_CATEGORIES.map((cat) => (
             <button

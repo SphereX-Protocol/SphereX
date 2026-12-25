@@ -13,9 +13,11 @@ import {
   Sun,
   Wallet,
 } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 import { TEIZA_DEVNET } from "@/lib/teiza";
 import { BuilderAvatar } from "./BuilderAvatar";
 import { DitherBackground } from "./DitherBackground";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import { SphereXLogo } from "./SphereXLogo";
 import { useTheme } from "./useTheme";
 import { useWallet } from "./WalletContext";
@@ -52,6 +54,7 @@ export function SignInPage() {
   const nextPath = sanitizeNext(searchParams.get("next"));
 
   const { theme, toggleTheme } = useTheme();
+  const { t } = useI18n();
   const {
     wallets,
     address,
@@ -172,12 +175,13 @@ export function SignInPage() {
         </Link>
 
         <div className="flex items-center gap-2">
+          <LanguageSwitcher />
           <Link
             href="/"
             className="inline-flex h-9 items-center gap-1.5 rounded-full bg-surface/85 px-3.5 text-xs font-medium text-fgSecondary backdrop-blur-sm transition hover:bg-elevated hover:text-fg"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Home
+            {t("signin.backHome")}
           </Link>
           <button
             type="button"
@@ -196,11 +200,10 @@ export function SignInPage() {
           <div className="text-center">
             <SphereXLogo className="mx-auto h-10 w-10 text-fg" />
             <h1 className="mt-4 text-2xl font-semibold tracking-tight text-fg">
-              Sign in to SphereX
+              {t("signin.title")}
             </h1>
             <p className="mt-1.5 text-xs leading-relaxed text-fgSecondary">
-              Use email for an instant embedded <span className="font-mono text-fg">.teiza</span>{" "}
-              identity or connect your Web3 wallet on TEIZA Devnet ({TEIZA_DEVNET.chainId}).
+              {t("signin.subtitle")}
             </p>
           </div>
 
@@ -219,7 +222,7 @@ export function SignInPage() {
               }`}
             >
               <Mail className="h-3.5 w-3.5" />
-              Email
+              {t("signin.tabEmail")}
             </button>
             <button
               type="button"
@@ -234,7 +237,7 @@ export function SignInPage() {
               }`}
             >
               <Wallet className="h-3.5 w-3.5" />
-              Web3 Wallet
+              {t("signin.tabWallet")}
             </button>
           </div>
 
@@ -248,7 +251,7 @@ export function SignInPage() {
                       htmlFor="sx-email"
                       className="mb-1.5 block text-[11px] font-medium text-fgSecondary"
                     >
-                      Email address
+                      {t("signin.emailLabel")}
                     </label>
                     <input
                       id="sx-email"
@@ -276,7 +279,7 @@ export function SignInPage() {
                     disabled={emailBusy}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-cta py-3 text-xs font-semibold text-ctaFg transition hover:bg-ctaHover disabled:opacity-50"
                   >
-                    {emailBusy ? "Sending Code..." : "Continue with Email"}
+                    {emailBusy ? t("common.loading") : t("signin.sendCode")}
                     <ArrowRight className="h-3.5 w-3.5" />
                   </button>
 
@@ -348,7 +351,7 @@ export function SignInPage() {
                     className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-cta py-3 text-xs font-semibold text-ctaFg transition hover:bg-ctaHover disabled:opacity-50"
                   >
                     <Check className="h-3.5 w-3.5" />
-                    {emailBusy ? "Verifying..." : "Verify & Enter App"}
+                    {emailBusy ? t("common.loading") : t("signin.verifySignIn")}
                   </button>
                 </form>
               )}
@@ -404,7 +407,7 @@ export function SignInPage() {
 
               <div className="pt-3">
                 <div className="mb-2 text-[10px] font-medium uppercase tracking-wider text-fgMuted">
-                  Instant Demo Preview
+                  {t("signin.demoTitle")}
                 </div>
                 <div className="space-y-1.5">
                   {DEMO_PROFILES.map((p) => (

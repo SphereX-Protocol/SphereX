@@ -7,11 +7,36 @@ export const dynamic = "force-dynamic";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes
+const DISPOSABLE_DOMAINS = new Set([
+  "mailinator.com",
+  "tempmail.com",
+  "guerrillamail.com",
+  "10minutemail.com",
+  "yopmail.com",
+  "sharklasers.com",
+  "trashmail.com",
+  "throwawaymail.com",
+]);
 
 const DEV_SECRET = "spherex-dev-otp-secret-change-in-prod";
 
 function getSecret(): string {
-  return process.env.SESSION_SECRET || DEV_SECRET;
+  const secret = process.env.SESSION_SECRET;
+  if (!secret && process.env.EMAIL_AUTH_STRICT === "true") {
+    throw new Error("SESSION_SECRET must be configured in strict mode.");
+  }
+  return secret || DEV_SECRET;
+}
+
+function canonicalizeEmail(raw: string): string {
+  const trimmed = raw.toLowerCase().trim();
+  const [local, domain] = trimmed.split("@");
+  if (!local || !domain) return trimmed;
+  if (domain === "gmail.com" || domain === "googlemail.com") {
+    const cleanLocal = local.split("+")[0].replace(/\./g, "");
+    return `${cleanLocal}@gmail.com`;
+  }
+  return `${local.split("+")[0]}@${domain}`;
 }
 
 async function hmacHex(input: string): Promise<string> {
@@ -29,7 +54,8 @@ async function hmacHex(input: string): Promise<string> {
 }
 
 function deriveEmbeddedAddress(email: string): string {
-  const hash = keccak256(toHex(`spherex:email:${email.toLowerCase().trim()}`));
+  const canonical = canonicalizeEmail(email);
+  const hash = keccak256(toHex(`spherex:email:${canonical}`));
   return `0x${hash.slice(-40)}`;
 }
 
@@ -60,6 +86,13 @@ export async function POST(req: NextRequest) {
     if (!EMAIL_RE.test(email)) {
       return NextResponse.json(
         { ok: false, error: "Enter a valid email address." },
+        { status: 400 }
+      );
+    }
+    const domain = email.split("@")[1] ?? "";
+    if (DISPOSABLE_DOMAINS.has(domain)) {
+      return NextResponse.json(
+        { ok: false, error: "Disposable email addresses are not allowed." },
         { status: 400 }
       );
     }

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, Clock, ShieldCheck, X } from "lucide-react";
 import { BADGE_TIER_LABEL } from "@/lib/badges";
+import { useI18n } from "@/lib/i18n";
 import { computeAchievements } from "@/lib/reputation";
 import { useSphereStore } from "@/lib/sphereStore";
 import { fmtNumber, type Achievement, type BuilderProfile } from "@/lib/types";
@@ -28,6 +29,7 @@ export function AchievementsModal({
   onToast,
 }: AchievementsModalProps) {
   const { verificationClaims, submitBadgeClaim } = useSphereStore();
+  const { t } = useI18n();
   const [mounted, setMounted] = useState(false);
   const [filter, setFilter] = useState<FilterMode>("all");
   const [claimingId, setClaimingId] = useState<string | null>(null);
@@ -125,10 +127,10 @@ export function AchievementsModal({
               )}
             </div>
             <h2 className="mt-2.5 text-xl font-semibold tracking-tight text-fg sm:text-2xl">
-              Achievements &amp; Verified Badges
+              {t("achievements.modalTitle")}
             </h2>
             <p className="mt-1 text-xs text-fgMuted">
-              Auto-computed TEIZA milestones, admin-assigned ecosystem badges, and verified self-claims.
+              {t("achievements.modalSubtitle")}
             </p>
           </div>
           <button
@@ -145,11 +147,11 @@ export function AchievementsModal({
         <div className="flex flex-wrap items-center gap-1.5 bg-canvas px-5 py-3.5 sm:px-6">
           {(
             [
-              { id: "all", label: `All (${counts.total})` },
-              { id: "unlocked", label: `Unlocked (${counts.unlocked})` },
-              { id: "locked", label: `Locked (${counts.locked})` },
-              { id: "milestone", label: `Milestones (${counts.milestone})` },
-              { id: "special", label: `Special Badges (${counts.special})` },
+              { id: "all", label: `${t("achievements.filterAll")} (${counts.total})` },
+              { id: "unlocked", label: `${t("achievements.filterUnlocked")} (${counts.unlocked})` },
+              { id: "locked", label: `${t("achievements.filterLocked")} (${counts.locked})` },
+              { id: "milestone", label: `${t("achievements.filterMilestones")} (${counts.milestone})` },
+              { id: "special", label: `${t("achievements.filterSpecial")} (${counts.special})` },
             ] as Array<{ id: FilterMode; label: string }>
           ).map((tab) => (
             <button
@@ -278,7 +280,7 @@ export function AchievementsModal({
                               }}
                               className="w-full rounded-xl bg-inset py-2 text-xs font-medium text-fg transition hover:bg-elevated"
                             >
-                              Request Verification
+                              {t("achievements.requestVerification")}
                             </button>
                           ) : (
                             <div className="space-y-2 rounded-xl bg-inset p-3">
@@ -302,14 +304,14 @@ export function AchievementsModal({
                                   onClick={() => handleSubmitClaim(a)}
                                   className="flex-1 rounded-lg bg-cta py-1.5 text-[11px] font-medium text-ctaFg hover:bg-ctaHover"
                                 >
-                                  Submit Claim
+                                  {t("achievements.submitClaim")}
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setClaimingId(null)}
                                   className="rounded-lg bg-surface px-3 py-1.5 text-[11px] text-fgSecondary hover:text-fg"
                                 >
-                                  Cancel
+                                  {t("common.cancel")}
                                 </button>
                               </div>
                             </div>
@@ -326,7 +328,7 @@ export function AchievementsModal({
                             onClick={onClose}
                             className="mt-3 inline-flex w-full items-center justify-center gap-1 rounded-xl bg-inset py-2 text-xs font-medium text-fg transition hover:bg-elevated"
                           >
-                            Submit in Passport
+                            {t("achievements.submitInPassport")}
                             <ArrowRight className="h-3 w-3" />
                           </Link>
                         )}

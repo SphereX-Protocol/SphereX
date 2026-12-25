@@ -621,4 +621,34 @@ contract SphereXTest is TestBase {
         assertEq(identity.resolveHandle("builder01"), farrukh, "reclaimed by farrukh");
         assertEq(identity.didOf(amira), "", "previous owner cleared");
     }
+
+    function testRequireHandleToSubmitEnforced() public {
+        vm.prank(admin);
+        escrow.setRequireHandleToSubmit(true);
+
+        vm.prank(sponsor);
+        uint256 oppId = escrow.createOpportunity{ value: 5 ether }(
+            SphereXBountyEscrow.OpportunityKind.BOUNTY,
+            address(0),
+            "TEIZA",
+            5 ether,
+            0,
+            uint64(block.timestamp + 7 days),
+            "Handle-Gated Bounty",
+            "ipfs://gated"
+        );
+
+        // Unregistered wallet blocked
+        vm.prank(amira);
+        vm.expectRevert(SphereXBountyEscrow.HandleRequired.selector);
+        escrow.submitWork(oppId, "https://github.com/amira/sub", keccak256("sub"));
+
+        // Register handle and succeed
+        vm.prank(amira);
+        identity.registerHandle("amira-builder", "ipfs://profile");
+
+        vm.prank(amira);
+        escrow.submitWork(oppId, "https://github.com/amira/sub", keccak256("sub"));
+        assertEq(escrow.getOpportunity(oppId).submissionCount, 1, "submitted with handle");
+    }
 }

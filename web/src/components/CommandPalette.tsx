@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, Award, Search, Trophy, User, X } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 import { useSphereStore } from "@/lib/sphereStore";
 import { TIER_META, fmtNumber } from "@/lib/types";
 
@@ -30,6 +31,7 @@ export function CommandPalette({
   onSelectBuilder,
 }: CommandPaletteProps) {
   const { opportunities, builders } = useSphereStore();
+  const { t } = useI18n();
   const [mounted, setMounted] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -148,7 +150,7 @@ export function CommandPalette({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search bounties, hackathons, or .teiza handles..."
+            placeholder={t("nav.searchPlaceholder")}
             className="min-w-0 flex-1 bg-transparent text-sm text-fg placeholder:text-fgMuted outline-none"
           />
           {query && (

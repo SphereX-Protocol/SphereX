@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { BADGE_TIER_LABEL } from "@/lib/badges";
+import { useI18n } from "@/lib/i18n";
 import { computeAchievements, computeReputation } from "@/lib/reputation";
 import { useSphereStore } from "@/lib/sphereStore";
 import {
@@ -58,6 +59,7 @@ export function PortfolioV2Sections({
   const showBadges = activeSection === "all" || activeSection === "badges";
   const showResume = activeSection === "all" || activeSection === "resume";
   const { address, openModal } = useWallet();
+  const { t } = useI18n();
   const { verificationClaims, addExperience, addEndorsement, submitHireRequest } = useSphereStore();
 
   const reputation = useMemo(() => computeReputation(profile), [profile]);
@@ -184,7 +186,7 @@ export function PortfolioV2Sections({
           <div className="lg:col-span-5">
             <div className="flex items-center gap-2">
               <span className="rounded-full bg-inset px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-fgSecondary">
-                SphereX Reputation
+                {t("portfolio.reputationTitle")}
               </span>
               <span
                 className="rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-success"
@@ -247,7 +249,7 @@ export function PortfolioV2Sections({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-xl font-semibold tracking-tight text-fg">
-              Achievements &amp; Badges ({unlockedCount} / {achievements.length})
+              {t("portfolio.achievementsTitle")} ({unlockedCount} / {achievements.length})
             </h2>
             <p className="text-xs text-fgMuted">
               Hover any badge for details. Includes milestones, TVET, and admin-assigned ecosystem badges.
@@ -382,7 +384,7 @@ export function PortfolioV2Sections({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-xl font-semibold tracking-tight text-fg">
-              Verifiable Certificates ({profile.certificates?.length ?? 0})
+              {t("portfolio.certificatesTitle")} ({profile.certificates?.length ?? 0})
             </h2>
             <p className="text-xs text-fgMuted">
               Printable, QR-verifiable certificates anchored via ERC-5192 and IPFS CIDv1.
@@ -392,7 +394,7 @@ export function PortfolioV2Sections({
 
         {!profile.certificates || profile.certificates.length === 0 ? (
           <div className="rounded-3xl bg-surface p-10 text-center text-xs text-fgMuted">
-            No verifiable certificates issued yet. Organizers can issue one from the Sponsor tab.
+            {t("portfolio.noCertificates")}
           </div>
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
@@ -456,7 +458,7 @@ export function PortfolioV2Sections({
       <section className="grid gap-6 lg:grid-cols-12">
         <div className="rounded-3xl bg-surface p-6 lg:col-span-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-fg">Experience &amp; Education</h2>
+            <h2 className="text-base font-semibold text-fg">{t("portfolio.experienceTitle")}</h2>
             {isOwner && (
               <button
                 type="button"
@@ -471,7 +473,7 @@ export function PortfolioV2Sections({
 
           {!profile.experience || profile.experience.length === 0 ? (
             <div className="mt-4 rounded-2xl bg-inset p-8 text-center text-xs text-fgMuted">
-              No roles or education entries added yet.
+              {t("portfolio.noExperience")}
             </div>
           ) : (
             <div className="mt-4 space-y-3">
@@ -516,7 +518,7 @@ export function PortfolioV2Sections({
         <div className="rounded-3xl bg-surface p-6 lg:col-span-6">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold text-fg">
-              Peer &amp; Sponsor Endorsements ({profile.endorsements?.length ?? 0})
+              {t("portfolio.endorsementsTitle")} ({profile.endorsements?.length ?? 0})
             </h2>
             {!isOwner && (
               <button
@@ -532,7 +534,7 @@ export function PortfolioV2Sections({
 
           {!profile.endorsements || profile.endorsements.length === 0 ? (
             <div className="mt-4 rounded-2xl bg-inset p-8 text-center text-xs text-fgMuted">
-              No endorsements yet. Builders and sponsors can vouch for verified skills.
+              {t("portfolio.noEndorsements")}
             </div>
           ) : (
             <div className="mt-4 space-y-3">

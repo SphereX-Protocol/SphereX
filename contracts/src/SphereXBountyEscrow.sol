@@ -47,6 +47,8 @@ contract SphereXBountyEscrow is ReentrancyGuard {
     }
 
     bool public constant isZeroYield = true;
+    address public admin;
+    bool public requireHandleToSubmit;
     SphereXIdentity public immutable identity;
     SphereXCredentials public immutable credentials;
 
@@ -86,7 +88,10 @@ contract SphereXBountyEscrow is ReentrancyGuard {
     );
     event OpportunityCompleted(uint256 indexed oppId, uint256 refundedRemainder);
     event OpportunityCancelled(uint256 indexed oppId, uint256 refundedAmount);
+    event RequireHandleUpdated(bool required);
 
+    error Unauthorized();
+    error HandleRequired();
     error ZeroAddress();
     error InvalidBudget();
     error InvalidDeadline();
@@ -104,8 +109,15 @@ contract SphereXBountyEscrow is ReentrancyGuard {
 
     constructor(address identity_, address credentials_) {
         if (identity_ == address(0) || credentials_ == address(0)) revert ZeroAddress();
+        admin = msg.sender;
         identity = SphereXIdentity(identity_);
         credentials = SphereXCredentials(credentials_);
+    }
+
+    function setRequireHandleToSubmit(bool required) external {
+        if (msg.sender != admin) revert Unauthorized();
+        requireHandleToSubmit = required;
+        emit RequireHandleUpdated(required);
     }
 
     function createOpportunity(
@@ -171,6 +183,9 @@ contract SphereXBountyEscrow is ReentrancyGuard {
         if (opp.id == 0) revert InvalidOpportunity();
         if (opp.status != OpportunityStatus.OPEN) revert OpportunityNotOpen();
         if (block.timestamp > opp.deadline) revert DeadlinePassed();
+        if (requireHandleToSubmit && bytes(identity.primaryHandle(msg.sender)).length == 0) {
+            revert HandleRequired();
+        }
 
         uint8 actualTier = identity.tierOf(msg.sender);
         if (actualTier < opp.minTier) revert TierRequirementNotMet(opp.minTier, actualTier);

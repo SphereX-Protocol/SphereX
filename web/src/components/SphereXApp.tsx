@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Award, ShieldCheck, Trophy, Users } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 import type { TeizaNetworkStatus } from "@/lib/teiza";
 import { BuildersTab } from "./BuildersTab";
 import { CommandPalette } from "./CommandPalette";
@@ -18,6 +19,7 @@ export function SphereXApp({ initialNetwork }: { initialNetwork: TeizaNetworkSta
   const router = useRouter();
   const searchParams = useSearchParams();
   const { theme, toggleTheme } = useTheme();
+  const { t } = useI18n();
 
   const initialTabParam = searchParams.get("tab") as AppTabId | null;
 
@@ -56,10 +58,10 @@ export function SphereXApp({ initialNetwork }: { initialNetwork: TeizaNetworkSta
   }, []);
 
   const mobileTabs: Array<{ id: AppTabId; label: string; icon: typeof Trophy }> = [
-    { id: "earn", label: "Earn", icon: Trophy },
-    { id: "passport", label: "Passport", icon: ShieldCheck },
-    { id: "builders", label: "Builders", icon: Users },
-    { id: "sponsor", label: "Sponsor", icon: Award },
+    { id: "earn", label: t("nav.earn"), icon: Trophy },
+    { id: "passport", label: t("nav.passport"), icon: ShieldCheck },
+    { id: "builders", label: t("nav.builders"), icon: Users },
+    { id: "sponsor", label: t("nav.sponsor"), icon: Award },
   ];
 
   return (

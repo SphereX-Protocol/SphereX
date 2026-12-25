@@ -15,6 +15,7 @@ import {
   Wallet,
   X,
 } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 import { TEIZA_DEVNET } from "@/lib/teiza";
 import { useSphereStore } from "@/lib/sphereStore";
 import { TIER_META, shortAddr } from "@/lib/types";
@@ -50,6 +51,7 @@ export function WalletModal() {
     verifySession,
   } = useWallet();
   const { getProfileByAddress } = useSphereStore();
+  const { t } = useI18n();
 
   const [watchInput, setWatchInput] = useState("");
   const [copied, setCopied] = useState(false);
@@ -79,7 +81,7 @@ export function WalletModal() {
         <div className="mb-5 flex items-center justify-between">
           <div>
             <h2 className="text-base font-semibold text-fg">
-              {address ? "TEIZA Account" : "Connect Wallet"}
+              {address ? t("wallet.accountTitle") : t("wallet.connectTitle")}
             </h2>
             <p className="text-[11px] text-fgMuted">
               {address
@@ -116,9 +118,9 @@ export function WalletModal() {
             >
               <span className="flex items-center gap-2.5">
                 <Mail className="h-4 w-4" />
-                Sign In with Email
+                {t("wallet.signInEmail")}
               </span>
-              <span className="font-mono text-[10px] opacity-80">No Wallet Needed</span>
+              <span className="font-mono text-[10px] opacity-80">{t("wallet.noWalletNeeded")}</span>
             </Link>
 
             <div className="space-y-2">
@@ -148,7 +150,7 @@ export function WalletModal() {
                 >
                   <span className="flex items-center gap-2.5">
                     <Wallet className="h-4 w-4 text-fgMuted" />
-                    Browser Wallet (MetaMask / Rabby)
+                    {t("wallet.browserWallet")}
                   </span>
                   <span className="font-mono text-[10px] text-fgMuted">Connect</span>
                 </button>
@@ -158,7 +160,7 @@ export function WalletModal() {
             <div className="space-y-3 rounded-2xl bg-inset p-4">
               <div className="flex items-center gap-2 text-xs font-medium text-fg">
                 <Eye className="h-3.5 w-3.5 text-fgMuted" />
-                Inspect or preview a TEIZA wallet
+                {t("wallet.inspectTitle")}
               </div>
               <div className="flex gap-2">
                 <input
@@ -172,7 +174,7 @@ export function WalletModal() {
                   onClick={() => watchAddress(watchInput)}
                   className="rounded-xl bg-cta px-4 py-2.5 text-xs font-medium text-ctaFg transition hover:bg-ctaHover"
                 >
-                  Inspect
+                  {t("wallet.inspectBtn")}
                 </button>
               </div>
               <div className="grid grid-cols-2 gap-2 pt-1">
@@ -227,12 +229,12 @@ export function WalletModal() {
                     }
                   >
                     {isWatchOnly
-                      ? "Preview"
+                      ? t("wallet.preview")
                       : isEmailAccount
-                        ? "Email Verified"
+                        ? `${t("wallet.emailSignIn")} · ${t("wallet.verified")}`
                         : isVerified
-                          ? "SIWE Verified"
-                          : "Connected"}
+                          ? t("wallet.verified")
+                          : t("wallet.connected")}
                   </span>
                 </div>
               </div>
@@ -270,7 +272,7 @@ export function WalletModal() {
                     : "bg-cta text-ctaFg hover:bg-ctaHover disabled:opacity-50"
                 }`}
               >
-                <span>{onTeiza ? "Connected to TEIZA Devnet (36854461)" : "Add / Switch to TEIZA Devnet"}</span>
+                <span>{onTeiza ? t("wallet.connectedTeiza") : t("wallet.switchTeiza")}</span>
                 <span className="font-mono text-[10px] opacity-80">
                   {busy === "network" ? "Switching…" : "36854461"}
                 </span>
@@ -280,7 +282,7 @@ export function WalletModal() {
             <div className="space-y-2.5 rounded-2xl bg-inset p-4">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-medium uppercase tracking-wider text-fgMuted">
-                  TEIZA Devnet State
+                  {t("wallet.devnetState")}
                 </span>
                 <span className="font-mono text-[10px] text-fgMuted">
                   {accountLoading ? "Syncing…" : account?.ok ? "Live RPC" : "Offline"}
@@ -304,7 +306,7 @@ export function WalletModal() {
 
             <div className="space-y-2 rounded-2xl bg-inset p-4">
               <div className="text-[11px] font-medium uppercase tracking-wider text-fgMuted">
-                Sovereign Passport Readiness
+                {t("wallet.readinessTitle")}
               </div>
 
               <div className="flex items-center justify-between gap-2 rounded-xl bg-surface px-3.5 py-2.5 text-xs">
@@ -312,30 +314,30 @@ export function WalletModal() {
                   <>
                     <div className="flex min-w-0 items-center gap-2">
                       <Mail className="h-3.5 w-3.5 shrink-0 text-success" />
-                      <span className="truncate text-fg">Email Sign-In ({email})</span>
+                      <span className="truncate text-fg">{t("wallet.emailSignIn")} ({email})</span>
                     </div>
                     <span className="shrink-0 font-mono text-[10px] font-medium text-success">
-                      Verified
+                      {t("wallet.verified")}
                     </span>
                   </>
                 ) : (
                   <>
                     <div className="flex items-center gap-2">
                       <KeyRound className={`h-3.5 w-3.5 ${isVerified ? "text-success" : "text-fgMuted"}`} />
-                      <span className="text-fg">Wallet Sign-In (SIWE)</span>
+                      <span className="text-fg">{t("wallet.walletSiwe")}</span>
                     </div>
                     {isVerified ? (
-                      <span className="font-mono text-[10px] font-medium text-success">Verified</span>
+                      <span className="font-mono text-[10px] font-medium text-success">{t("wallet.verified")}</span>
                     ) : !isWatchOnly ? (
                       <button
                         onClick={verifySession}
                         disabled={busy === "siwe"}
                         className="rounded-lg bg-cta px-2.5 py-1 text-[10px] font-medium text-ctaFg transition hover:bg-ctaHover disabled:opacity-50"
                       >
-                        {busy === "siwe" ? "Signing…" : "Sign In"}
+                        {busy === "siwe" ? t("common.loading") : t("nav.signIn")}
                       </button>
                     ) : (
-                      <span className="font-mono text-[10px] text-fgMuted">Preview</span>
+                      <span className="font-mono text-[10px] text-fgMuted">{t("wallet.preview")}</span>
                     )}
                   </>
                 )}
@@ -344,7 +346,7 @@ export function WalletModal() {
               <div className="flex items-center justify-between gap-2 rounded-xl bg-surface px-3.5 py-2.5 text-xs">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className={`h-3.5 w-3.5 ${profile && profile.tier > 0 ? "text-success" : "text-fgMuted"}`} />
-                  <span className="text-fg">SSDID Identity Tier</span>
+                  <span className="text-fg">{t("wallet.ssdidTier")}</span>
                 </div>
                 <span className={`font-mono text-[10px] font-medium ${profile && profile.tier > 0 ? "text-success" : "text-fgSecondary"}`}>
                   {profile ? TIER_META[profile.tier].short : "Unregistered"}

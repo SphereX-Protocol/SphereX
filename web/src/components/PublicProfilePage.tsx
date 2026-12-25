@@ -15,6 +15,7 @@ import {
   Moon,
   Sun,
 } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 import { useSphereStore } from "@/lib/sphereStore";
 import { clientResolveIpfsUrl } from "@/lib/onchainWrite";
 import { TEIZA_DEVNET } from "@/lib/teiza";
@@ -35,6 +36,7 @@ import { BadgeTooltip } from "./BadgeTooltip";
 import { BuilderAvatar } from "./BuilderAvatar";
 import { DitherBackground } from "./DitherBackground";
 import { DottedAreaChart } from "./DottedAreaChart";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import { PortfolioV2Sections } from "./PortfolioV2Sections";
 import { SphereXLogo } from "./SphereXLogo";
 import { ToastStack, type ToastItem } from "./ToastBanner";
@@ -46,6 +48,7 @@ type ProfileTabId = "overview" | "projects" | "badges" | "resume";
 
 export function PublicProfilePage({ handle }: { handle: string }) {
   const { theme, toggleTheme } = useTheme();
+  const { t } = useI18n();
   const { verificationClaims, getProfileByHandle } = useSphereStore();
   const [copied, setCopied] = useState(false);
   const [hireOpen, setHireOpen] = useState(false);
@@ -130,14 +133,15 @@ export function PublicProfilePage({ handle }: { handle: string }) {
               className="inline-flex items-center gap-1.5 rounded-xl bg-surface px-3 py-2 text-xs font-medium text-fgSecondary hover:bg-elevated hover:text-fg"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              Directory
+              {t("nav.directory")}
             </Link>
             <Link
               href="/app?tab=portfolio"
               className="hidden items-center gap-1.5 rounded-xl bg-surface px-3 py-2 text-xs font-medium text-fgSecondary hover:bg-elevated hover:text-fg sm:inline-flex"
             >
-              Open App
+              {t("nav.openApp")}
             </Link>
+            <LanguageSwitcher />
             <button
               onClick={toggleTheme}
               aria-label="Toggle theme"
@@ -270,7 +274,7 @@ export function PublicProfilePage({ handle }: { handle: string }) {
                         onClick={() => setAchievementsOpen(true)}
                         className="inline-flex items-center gap-1 rounded-full bg-inset/90 px-3 py-1 text-[11px] font-medium text-fgSecondary transition hover:bg-elevated hover:text-fg"
                       >
-                        View all achievements ({unlockedAchievements.length}/{achievements.length}) →
+                        {t("portfolio.viewAllAchievements")} ({unlockedAchievements.length}/{achievements.length}) →
                       </button>
                     </div>
                   </div>
@@ -281,14 +285,14 @@ export function PublicProfilePage({ handle }: { handle: string }) {
                     onClick={() => setHireOpen(true)}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-cta px-4 py-2.5 text-xs font-medium text-ctaFg hover:bg-ctaHover"
                   >
-                    Hire / Escrow
+                    {t("portfolio.hireEscrow")}
                   </button>
                   <button
                     onClick={copyLink}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-inset px-3.5 py-2.5 text-xs font-medium text-fg hover:bg-elevated"
                   >
                     {copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
-                    Share
+                    {copied ? t("common.copied") : t("common.share")}
                   </button>
                   <button
                     onClick={exportJson}
@@ -304,25 +308,25 @@ export function PublicProfilePage({ handle }: { handle: string }) {
             {/* Telemetry Row */}
             <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="rounded-2xl bg-surface p-5">
-                <div className="text-[10px] uppercase tracking-wider text-fgMuted">Earned (Est.)</div>
+                <div className="text-[10px] uppercase tracking-wider text-fgMuted">{t("portfolio.verifiedEarnings")}</div>
                 <div className="mt-1.5 font-mono text-2xl font-semibold text-success tabular-nums">
                   {fmtUsd(profile.totalEarnedUsd)}
                 </div>
               </div>
               <div className="rounded-2xl bg-surface p-5">
-                <div className="text-[10px] uppercase tracking-wider text-fgMuted">Projects</div>
+                <div className="text-[10px] uppercase tracking-wider text-fgMuted">{t("portfolio.shippedProjects")}</div>
                 <div className="mt-1.5 font-mono text-2xl font-semibold text-fg tabular-nums">
                   {profile.projects.length}
                 </div>
               </div>
               <div className="rounded-2xl bg-surface p-5">
-                <div className="text-[10px] uppercase tracking-wider text-fgMuted">PoW Badges</div>
+                <div className="text-[10px] uppercase tracking-wider text-fgMuted">{t("portfolio.soulboundBadges")}</div>
                 <div className="mt-1.5 font-mono text-2xl font-semibold text-fg tabular-nums">
                   {profile.credentials.length}
                 </div>
               </div>
               <div className="rounded-2xl bg-surface p-5">
-                <div className="text-[10px] uppercase tracking-wider text-fgMuted">Contracts</div>
+                <div className="text-[10px] uppercase tracking-wider text-fgMuted">{t("portfolio.teizaContracts")}</div>
                 <div className="mt-1.5 font-mono text-2xl font-semibold text-fg tabular-nums">
                   {profile.contractsDeployed.length}
                 </div>
@@ -336,15 +340,15 @@ export function PublicProfilePage({ handle }: { handle: string }) {
             >
               {(
                 [
-                  { id: "overview", label: "Overview" },
-                  { id: "projects", label: `Projects (${profile.projects.length})` },
+                  { id: "overview", label: t("portfolio.tabOverview") },
+                  { id: "projects", label: `${t("portfolio.tabProjects")} (${profile.projects.length})` },
                   {
                     id: "badges",
-                    label: `Badges & Certs (${unlockedAchievements.length + (profile.certificates?.length ?? 0)})`,
+                    label: `${t("portfolio.tabBadges")} (${unlockedAchievements.length + (profile.certificates?.length ?? 0)})`,
                   },
                   {
                     id: "resume",
-                    label: `Resume (${(profile.experience?.length ?? 0) + (profile.endorsements?.length ?? 0)})`,
+                    label: `${t("portfolio.tabResume")} (${(profile.experience?.length ?? 0) + (profile.endorsements?.length ?? 0)})`,
                   },
                 ] as Array<{ id: ProfileTabId; label: string }>
               ).map((t) => (
@@ -368,7 +372,7 @@ export function PublicProfilePage({ handle }: { handle: string }) {
             <section className="grid gap-6 lg:grid-cols-12">
               <div className="rounded-3xl bg-surface p-6 lg:col-span-7">
                 <h2 className="mb-3 text-base font-semibold text-fg">
-                  Cumulative Verified Earnings
+                  {t("portfolio.cumulativeEarnings")}
                 </h2>
                 <DottedAreaChart
                   points={profile.earningsHistory}
@@ -379,7 +383,7 @@ export function PublicProfilePage({ handle }: { handle: string }) {
               </div>
 
               <div className="rounded-3xl bg-surface p-6 lg:col-span-5">
-                <h2 className="text-base font-semibold text-fg">Asset Breakdown</h2>
+                <h2 className="text-base font-semibold text-fg">{t("portfolio.assetSplit")}</h2>
                 <div className="mt-4 flex h-2.5 w-full overflow-hidden rounded-full bg-inset">
                   {assetTotals.entries.map((e) => (
                     <div
@@ -417,11 +421,11 @@ export function PublicProfilePage({ handle }: { handle: string }) {
             {profileTab === "projects" && (
               profile.projects.length === 0 ? (
                 <div className="rounded-3xl bg-surface p-12 text-center text-xs text-fgMuted">
-                  No shipped projects published yet.
+                  {t("portfolio.noProjects")}
                 </div>
               ) : (
               <section className="space-y-3">
-                <h2 className="text-lg font-semibold text-fg">Shipped Projects</h2>
+                <h2 className="text-lg font-semibold text-fg">{t("portfolio.shippedProjects")}</h2>
                 <div className="grid gap-4 md:grid-cols-2">
                   {profile.projects.map((p) => {
                     const coverSrc = clientResolveIpfsUrl(p.coverUri);

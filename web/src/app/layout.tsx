@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { I18nProvider } from "@/lib/i18n";
 import { WalletProvider } from "@/components/WalletContext";
 import { WalletModal } from "@/components/WalletModal";
 import { SphereStoreProvider } from "@/lib/sphereStore";
@@ -50,6 +51,11 @@ const themeInitScript = `
       root.classList.remove('light');
       root.classList.add('dark');
     }
+    var l = localStorage.getItem('spherex-locale-v1');
+    if (l && ['en','ms','id','tg','ar','kk','uz','tr','de','ja','ko'].indexOf(l) !== -1) {
+      root.lang = l;
+      root.dir = l === 'ar' ? 'rtl' : 'ltr';
+    }
   } catch (e) {}
 })();
 `;
@@ -71,12 +77,14 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="min-h-screen bg-canvas font-sans text-fg antialiased">
-        <WalletProvider>
-          <SphereStoreProvider>
-            {children}
-            <WalletModal />
-          </SphereStoreProvider>
-        </WalletProvider>
+        <I18nProvider>
+          <WalletProvider>
+            <SphereStoreProvider>
+              {children}
+              <WalletModal />
+            </SphereStoreProvider>
+          </WalletProvider>
+        </I18nProvider>
       </body>
     </html>
   );

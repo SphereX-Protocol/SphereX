@@ -23,10 +23,12 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 import { useSphereStore } from "@/lib/sphereStore";
 import { TEIZA_DEVNET } from "@/lib/teiza";
 import { shortAddr } from "@/lib/types";
 import { BuilderAvatar } from "./BuilderAvatar";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import { MobileNavDrawer } from "./MobileNavDrawer";
 import { SphereXLogo } from "./SphereXLogo";
 import { useTheme } from "./useTheme";
@@ -173,6 +175,7 @@ type EthereumProvider = {
 
 export function DocsPage() {
   const { theme, toggleTheme } = useTheme();
+  const { t } = useI18n();
   const { address } = useWallet();
   const { getProfileByAddress } = useSphereStore();
   const profile = getProfileByAddress(address);
@@ -273,20 +276,22 @@ export function DocsPage() {
               href="/app"
               className="hidden rounded-xl px-3 py-2 text-xs font-medium text-fgSecondary transition hover:bg-surface hover:text-fg sm:inline-flex"
             >
-              Earn
+              {t("nav.earn")}
             </Link>
             <Link
               href="/learn"
               className="hidden rounded-xl px-3 py-2 text-xs font-medium text-fgSecondary transition hover:bg-surface hover:text-fg sm:inline-flex"
             >
-              Learn
+              {t("nav.learn")}
             </Link>
             <Link
               href="/earn/opp-my-tj-hack"
               className="hidden rounded-xl px-3 py-2 text-xs font-medium text-fgSecondary transition hover:bg-surface hover:text-fg sm:inline-flex"
             >
-              Hackathon
+              {t("nav.hackathon")}
             </Link>
+
+            <LanguageSwitcher className="hidden sm:block" />
 
             <button
               type="button"
@@ -316,7 +321,7 @@ export function DocsPage() {
                 className="hidden h-9 items-center gap-1.5 rounded-full bg-surface px-3.5 text-xs font-medium text-fg transition hover:bg-elevated sm:inline-flex"
               >
                 <Wallet className="h-3.5 w-3.5 text-fgMuted" />
-                Sign In
+                {t("nav.signIn")}
               </Link>
             )}
 
@@ -324,7 +329,7 @@ export function DocsPage() {
               href="/app"
               className="inline-flex h-9 items-center gap-1.5 rounded-full bg-cta px-4 text-xs font-semibold text-ctaFg transition hover:bg-ctaHover"
             >
-              Open App
+              {t("nav.openApp")}
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -418,16 +423,13 @@ export function DocsPage() {
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 font-mono text-[10px] font-medium uppercase tracking-wider text-fgSecondary">
                 <BookOpen className="h-3 w-3" />
-                Beginner Guide &amp; Protocol Specs
+                {t("docs.eyebrow")}
               </span>
               <h1 className="mt-4 text-3xl font-semibold leading-tight tracking-[-0.03em] text-fg sm:text-5xl">
-                SphereX Guide — From Zero to Verified on TEIZA
+                {t("docs.title")}
               </h1>
               <p className="mt-3 max-w-2xl text-sm leading-relaxed text-fgSecondary sm:text-base">
-                New to Web3, bounties, or TEIZA? This guide walks you step by step in plain English
-                — from setting up your wallet and claiming your{" "}
-                <span className="font-medium text-fg">.teiza</span> passport to earning rewards and
-                launching compliant hackathons.
+                {t("docs.subtitle")}
               </p>
             </div>
 
@@ -568,7 +570,7 @@ export function DocsPage() {
                 className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-cta px-5 py-2.5 text-xs font-semibold text-ctaFg transition hover:bg-ctaHover disabled:opacity-60"
               >
                 <Plus className="h-3.5 w-3.5" />
-                {addingChain ? "Adding..." : "Add TEIZA Devnet to Wallet"}
+                {addingChain ? t("common.loading") : t("docs.addTeizaWallet")}
               </button>
             </div>
 

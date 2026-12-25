@@ -17,10 +17,12 @@ import {
   Wallet,
   X,
 } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 import { useSphereStore } from "@/lib/sphereStore";
 import { TEIZA_DEVNET } from "@/lib/teiza";
 import { shortAddr } from "@/lib/types";
 import { BuilderAvatar } from "./BuilderAvatar";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import { SphereXLogo } from "./SphereXLogo";
 import { useTheme } from "./useTheme";
 import { useWallet } from "./WalletContext";
@@ -43,6 +45,7 @@ export function MobileNavDrawer({
   const { address, email, isVerified, isWatchOnly, openModal } = useWallet();
   const { getProfileByAddress } = useSphereStore();
   const { theme, toggleTheme } = useTheme();
+  const { t } = useI18n();
   const profile = getProfileByAddress(address);
 
   useEffect(() => setMounted(true), []);
@@ -62,10 +65,10 @@ export function MobileNavDrawer({
   }, [open]);
 
   const navItems: Array<{ href: "/" | "/app" | "/docs" | "/learn"; label: string; icon: typeof Home }> = [
-    { href: "/", label: "Overview", icon: Home },
-    { href: "/app", label: "Earn & Portfolio", icon: Layers },
-    { href: "/learn", label: "Learn Tracks", icon: GraduationCap },
-    { href: "/docs", label: "Docs & Specs", icon: BookOpen },
+    { href: "/", label: t("nav.overview"), icon: Home },
+    { href: "/app", label: `${t("nav.earn")} & ${t("nav.portfolio")}`, icon: Layers },
+    { href: "/learn", label: t("nav.learn"), icon: GraduationCap },
+    { href: "/docs", label: t("nav.docs"), icon: BookOpen },
   ];
 
   return (
@@ -126,12 +129,12 @@ export function MobileNavDrawer({
                       </div>
                       <div className="mt-0.5 text-[11px] text-fgMuted">
                         {email
-                          ? "Email Account · Portfolio"
+                          ? `${t("wallet.emailSignIn")} · ${t("nav.portfolio")}`
                           : isVerified
-                            ? "SIWE Verified · Portfolio"
+                            ? `${t("wallet.verified")} · ${t("nav.portfolio")}`
                             : isWatchOnly
-                              ? "Preview · Portfolio"
-                              : "View Portfolio"}
+                              ? `${t("wallet.preview")} · ${t("nav.portfolio")}`
+                              : t("nav.portfolio")}
                       </div>
                     </div>
                   </Link>
@@ -159,8 +162,8 @@ export function MobileNavDrawer({
                       <Wallet className="h-4 w-4" />
                     </div>
                     <div>
-                      <div className="text-xs font-medium text-fg">Sign In / Connect</div>
-                      <div className="mt-0.5 text-[11px] text-fgMuted">Email or Web3 Wallet</div>
+                      <div className="text-xs font-medium text-fg">{t("nav.signIn")}</div>
+                      <div className="mt-0.5 text-[11px] text-fgMuted">{t("signin.tabEmail")} / {t("signin.tabWallet")}</div>
                     </div>
                   </div>
                   <ArrowRight className="h-3.5 w-3.5 text-fgMuted" />
@@ -231,6 +234,10 @@ export function MobileNavDrawer({
                   <span>Block Explorer</span>
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
+              </div>
+
+              <div className="mt-5">
+                <LanguageSwitcher compact />
               </div>
 
               <div className="mt-auto pt-5">

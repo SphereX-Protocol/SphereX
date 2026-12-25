@@ -11,6 +11,7 @@ import {
   Trophy,
   Users,
 } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 import { useSphereStore } from "@/lib/sphereStore";
 import {
   OPPORTUNITY_CATEGORIES,
@@ -27,6 +28,7 @@ import { useWallet } from "./WalletContext";
 export function EarnTab() {
   const { opportunities, getProfileByAddress } = useSphereStore();
   const { address } = useWallet();
+  const { t } = useI18n();
 
   const [kindFilter, setKindFilter] = useState<"all" | OpportunityKind>("all");
   const [categoryFilter, setCategoryFilter] = useState<"all" | OpportunityCategory>("all");
@@ -59,25 +61,24 @@ export function EarnTab() {
       <div className="flex flex-col justify-between gap-4 rounded-3xl bg-surface p-6 sm:flex-row sm:items-center sm:p-8">
         <div>
           <span className="rounded-full bg-inset px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-wider text-fgSecondary">
-            Zero-Yield Ju&apos;alah Escrow
+            {t("earn.eyebrow")}
           </span>
           <h1 className="mt-3 text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
-            Bounties, Hackathons &amp; Grants
+            {t("earn.title")}
           </h1>
           <p className="mt-1.5 max-w-xl text-xs text-fgSecondary sm:text-sm">
-            Ship on TEIZA Devnet (36854461), earn MYRC, TEIZA, or USDC, and mint permanently locked
-            ERC-5192 Proof-of-Work credentials straight to your .teiza passport.
+            {t("earn.subtitle")}
           </p>
         </div>
         <div className="shrink-0 rounded-2xl bg-inset px-5 py-4 text-left sm:text-right">
           <div className="text-[10px] font-medium uppercase tracking-wider text-fgMuted">
-            Active Prize Pools
+            {t("earn.activePools")}
           </div>
           <div className="mt-1 font-mono text-2xl font-semibold text-success tabular-nums">
             {fmtUsd(totalOpenPoolUsd)}
           </div>
           <div className="text-[11px] text-fgMuted">
-            {opportunities.filter((o) => o.status === "open").length} open listings
+            {opportunities.filter((o) => o.status === "open").length} {t("earn.openListings")}
           </div>
         </div>
       </div>
@@ -96,7 +97,13 @@ export function EarnTab() {
                   : "bg-surface text-fgSecondary hover:bg-elevated hover:text-fg"
               }`}
             >
-              {k === "all" ? "All Tracks" : `${k}s`}
+              {k === "all"
+                ? t("earn.allTracks")
+                : k === "bounty"
+                  ? t("earn.bounties")
+                  : k === "hackathon"
+                    ? t("earn.hackathons")
+                    : t("earn.grants")}
             </button>
           ))}
         </div>
@@ -113,7 +120,7 @@ export function EarnTab() {
                   : "bg-surface text-fgMuted hover:text-fg"
               }`}
             >
-              {a === "all" ? "All Assets" : a}
+              {a === "all" ? t("earn.allAssets") : a}
             </button>
           ))}
           <select
@@ -122,7 +129,7 @@ export function EarnTab() {
             onChange={(e) => setCategoryFilter(e.target.value as "all" | OpportunityCategory)}
             className="shrink-0 rounded-full bg-surface px-3 py-1.5 text-xs text-fgSecondary outline-none hover:bg-elevated"
           >
-            <option value="all">All Categories</option>
+            <option value="all">{t("earn.allCategories")}</option>
             {OPPORTUNITY_CATEGORIES.map((cat) => (
               <option key={cat} value={cat}>
                 {cat}
@@ -139,7 +146,7 @@ export function EarnTab() {
             }
             className="shrink-0 rounded-full bg-surface px-3 py-1.5 text-xs text-fgSecondary outline-none hover:bg-elevated"
           >
-            <option value="all">Any Tier</option>
+            <option value="all">{t("earn.allTiers")}</option>
             <option value="0">Tier 0 Open</option>
             <option value="1">Tier 1 SSDID</option>
             <option value="2">Tier 2 SOVRA</option>
@@ -151,7 +158,7 @@ export function EarnTab() {
       <div className="space-y-2.5">
         {filtered.length === 0 ? (
           <div className="rounded-2xl bg-surface px-6 py-14 text-center text-xs text-fgMuted">
-            No opportunities match the active filters.
+            {t("earn.noListings")}
           </div>
         ) : (
           filtered.map((o) => {
@@ -196,11 +203,11 @@ export function EarnTab() {
                       <span>{o.category}</span>
                       <span className="inline-flex items-center gap-1">
                         <Users className="h-3 w-3" />
-                        {o.submissions.length} submissions
+                        {o.submissions.length} {t("earn.submissions")}
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <Clock className="h-3 w-3" />
-                        {daysUntil(o.deadline)}d left
+                        {daysUntil(o.deadline) > 0 ? `${daysUntil(o.deadline)}${t("earn.daysLeft")}` : t("earn.ended")}
                       </span>
                     </div>
                   </div>
