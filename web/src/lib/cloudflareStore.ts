@@ -30,7 +30,7 @@ interface SphereCloudflareEnv {
   IPFS_BUCKET?: R2BucketLike;
 }
 
-const STATE_KEY = "global-v7";
+const STATE_KEY = "global-v8";
 let MEMORY_STATE: string | null = null;
 
 async function getCfEnv(): Promise<SphereCloudflareEnv | null> {

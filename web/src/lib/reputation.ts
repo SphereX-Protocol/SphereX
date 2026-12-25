@@ -1,6 +1,7 @@
 import { BADGE_CATALOG } from "./badges";
 import {
   TVET_LEVEL_META,
+  isMalaysianProfile,
   type Achievement,
   type BuilderProfile,
   type VerificationClaim,
@@ -27,9 +28,11 @@ export function computeReputation(profile: BuilderProfile): ReputationSummary {
   const badgeBonus = Math.min(100, (profile.assignedBadges?.length ?? 0) * 30);
   const credentials = Math.min(180, profile.credentials.length * 45 + badgeBonus);
   const projects = Math.min(160, profile.projects.length * 55 + profile.contractsDeployed.length * 25);
-  // Only verified TVET credentials earn reputation points (pending claims do not)
+  // Only verified Malaysian TVET credentials earn reputation points (pending claims do not)
   const tvetBonus =
-    profile.tvet && profile.tvet.verified ? TVET_LEVEL_META[profile.tvet.level].repBonus : 0;
+    isMalaysianProfile(profile) && profile.tvet && profile.tvet.verified
+      ? TVET_LEVEL_META[profile.tvet.level].repBonus
+      : 0;
   const certificates = Math.min(220, (profile.certificates?.length ?? 0) * 75 + tvetBonus);
   const endorsements = Math.min(100, (profile.endorsements?.length ?? 0) * 35);
   const tier = profile.tier === 2 ? 120 : profile.tier === 1 ? 65 : 20;
@@ -94,7 +97,14 @@ export function computeAchievements(
     (c) => c.kind === "ssdid_tier" && (c.tierPayload?.requestedTier ?? 0) >= 2
   );
 
-  return BADGE_CATALOG.map((item) => {
+  const eligibleForTvet = isMalaysianProfile(profile);
+
+  return BADGE_CATALOG.filter((item) => {
+    if (item.id === "ach-tvet") {
+      return eligibleForTvet || tvetVerified;
+    }
+    return true;
+  }).map((item) => {
     const assigned = assignedMap.get(item.id);
     let unlocked = false;
     let progress = 0;

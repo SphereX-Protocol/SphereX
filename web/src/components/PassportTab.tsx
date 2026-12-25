@@ -23,10 +23,13 @@ import { getHandleQuote } from "@/lib/handlePricing";
 import { TEIZA_DEVNET } from "@/lib/teiza";
 import {
   BUILDER_CATEGORIES,
+  SUPPORTED_COUNTRIES,
   TIER_META,
   TVET_LEVELS,
   fmtNumber,
   fmtUsd,
+  inferCountryFromLocation,
+  isMalaysianProfile,
   shortAddr,
   shortCid,
   type BuilderCategory,
@@ -70,6 +73,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
   const [category, setCategory] = useState<BuilderCategory>("Engineer");
   const [bio, setBio] = useState("");
   const [location, setLocation] = useState("");
+  const [country, setCountry] = useState("OTHER");
   const [skillsText, setSkillsText] = useState("Solidity, Foundry, TypeScript");
   const [github, setGithub] = useState("");
   const [xHandle, setXHandle] = useState("");
@@ -100,6 +104,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
       setCategory(profile.category ?? "Engineer");
       setBio(profile.bio);
       setLocation(profile.location);
+      setCountry(profile.country || inferCountryFromLocation(profile.location));
       setSkillsText(profile.skills.join(", "));
       setGithub(profile.github ?? "");
       setXHandle(profile.xHandle ?? "");
@@ -111,6 +116,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
       setCategory("Engineer");
       setBio("");
       setLocation("");
+      setCountry("OTHER");
       setSkillsText("Solidity, Foundry, TypeScript");
       setGithub("");
       setXHandle("");
@@ -181,6 +187,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
         category,
         bio,
         location,
+        country,
         skills: skillsText
           .split(",")
           .map((s) => s.trim())
@@ -475,6 +482,23 @@ export function PassportTab({ onToast }: PassportTabProps) {
                   onChange={(e) => setLocation(e.target.value)}
                   className="w-full rounded-xl bg-inset px-3.5 py-2.5 text-xs text-fg outline-none placeholder:text-fgMuted"
                 />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-fgSecondary">
+                  Country / Region
+                </label>
+                <select
+                  aria-label="Country or region"
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                  className="w-full rounded-xl bg-inset px-3.5 py-2.5 text-xs text-fg outline-none"
+                >
+                  {SUPPORTED_COUNTRIES.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name} ({c.code})
+                    </option>
+                  ))}
+                </select>
               </div>
               <div>
                 <label className="mb-1 block text-[11px] font-medium text-fgSecondary">
@@ -823,7 +847,8 @@ export function PassportTab({ onToast }: PassportTabProps) {
             </div>
           </div>
 
-          {/* TVET Malaysia Credential Card */}
+          {/* TVET Malaysia Credential Card — Malaysia (MY) residents only */}
+          {(profile ? isMalaysianProfile(profile) : country === "MY") && (
           <div className="rounded-3xl bg-surface p-6">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -949,6 +974,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
               </div>
             )}
           </div>
+          )}
 
           {(() => {
             const myClaims = verificationClaims.filter(

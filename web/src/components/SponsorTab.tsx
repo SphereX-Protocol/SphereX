@@ -22,6 +22,7 @@ import { useSphereStore } from "@/lib/sphereStore";
 import {
   OPPORTUNITY_CATEGORIES,
   fmtNumber,
+  isMalaysianProfile,
   shortAddr,
   type AssetSymbol,
   type CertificateCategory,
@@ -152,6 +153,10 @@ export function SponsorTab({ onToast }: SponsorTabProps) {
   const selectedBuilderObj = useMemo(
     () => builders.find((b) => b.handle === assignRecipient) ?? builders[0],
     [builders, assignRecipient]
+  );
+  const selectedCertBuilder = useMemo(
+    () => builders.find((b) => b.handle === certRecipient) ?? builders[0],
+    [builders, certRecipient]
   );
 
   async function handleReview(claim: VerificationClaim, decision: "approved" | "rejected") {
@@ -682,7 +687,7 @@ export function SponsorTab({ onToast }: SponsorTabProps) {
                   <optgroup label="Milestone Achievements">
                     {BADGE_CATALOG.filter((b) => b.category === "milestone").map((b) => (
                       <option key={b.id} value={b.id}>
-                        {b.title} ({BADGE_TIER_LABEL[b.tier]})
+                        {b.title} ({BADGE_TIER_LABEL[b.tier]}){b.id === "ach-tvet" ? " · MY only" : ""}
                       </option>
                     ))}
                   </optgroup>
@@ -1479,8 +1484,13 @@ export function SponsorTab({ onToast }: SponsorTabProps) {
                   <option value="Bootcamp">Bootcamp</option>
                   <option value="Security Audit">Security Audit</option>
                   <option value="e-Residency">e-Residency</option>
-                  <option value="TVET">TVET (SKM / DKM / DLKM)</option>
+                  <option value="TVET">TVET (SKM / DKM / DLKM · MY only)</option>
                 </select>
+                {certCategory === "TVET" && selectedCertBuilder && !isMalaysianProfile(selectedCertBuilder) && (
+                  <p className="mt-1 text-[10px] text-danger">
+                    Selected builder is not in Malaysia (MY).
+                  </p>
+                )}
               </div>
               <div>
                 <label className="mb-1 block text-[11px] text-fgSecondary">Issuing Organization</label>

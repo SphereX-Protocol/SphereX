@@ -62,6 +62,59 @@ export type CertificateCategory =
 export type TvetLevel = "SKM 1" | "SKM 2" | "SKM 3" | "DKM (L4)" | "DLKM (L5)";
 export type TvetAuthority = "JPK" | "MQA" | "MTUN";
 
+export const SUPPORTED_COUNTRIES: ReadonlyArray<{ code: string; name: string }> = [
+  { code: "MY", name: "Malaysia" },
+  { code: "TJ", name: "Tajikistan" },
+  { code: "SG", name: "Singapore" },
+  { code: "ID", name: "Indonesia" },
+  { code: "AE", name: "United Arab Emirates" },
+  { code: "BN", name: "Brunei" },
+  { code: "KZ", name: "Kazakhstan" },
+  { code: "UZ", name: "Uzbekistan" },
+  { code: "QA", name: "Qatar" },
+  { code: "SA", name: "Saudi Arabia" },
+  { code: "BH", name: "Bahrain" },
+  { code: "TR", name: "Turkey" },
+  { code: "GB", name: "United Kingdom" },
+  { code: "DE", name: "Germany" },
+  { code: "JP", name: "Japan" },
+  { code: "KR", name: "South Korea" },
+  { code: "OTHER", name: "Other / Global" },
+];
+
+export function inferCountryFromLocation(location?: string): string {
+  if (!location) return "OTHER";
+  const raw = location.trim();
+  const upper = raw.toUpperCase();
+  if (/(,\s*|\b)MY$/.test(upper) || /MALAYSIA|KUALA LUMPUR|PENANG|CYBERJAYA|PUTRAJAYA|SELANGOR|JOHOR|IPOH|MELAKA|SABAH|SARAWAK/.test(upper)) return "MY";
+  if (/(,\s*|\b)TJ$/.test(upper) || /TAJIKISTAN|DUSHANBE/.test(upper)) return "TJ";
+  if (/(,\s*|\b)SG$/.test(upper) || /SINGAPORE/.test(upper)) return "SG";
+  if (/(,\s*|\b)ID$/.test(upper) || /INDONESIA|JAKARTA|BANDUNG|BALI/.test(upper)) return "ID";
+  if (/(,\s*|\b)AE$/.test(upper) || /UAE|DUBAI|ABU DHABI|EMIRATES/.test(upper)) return "AE";
+  if (/(,\s*|\b)BN$/.test(upper) || /BRUNEI|BANDAR SERI BEGAWAN/.test(upper)) return "BN";
+  if (/(,\s*|\b)KZ$/.test(upper) || /KAZAKHSTAN|ALMATY|ASTANA/.test(upper)) return "KZ";
+  if (/(,\s*|\b)UZ$/.test(upper) || /UZBEKISTAN|TASHKENT/.test(upper)) return "UZ";
+  if (/(,\s*|\b)QA$/.test(upper) || /QATAR|DOHA/.test(upper)) return "QA";
+  if (/(,\s*|\b)SA$/.test(upper) || /SAUDI|RIYADH|JEDDAH/.test(upper)) return "SA";
+  if (/(,\s*|\b)BH$/.test(upper) || /BAHRAIN|MANAMA/.test(upper)) return "BH";
+  if (/(,\s*|\b)TR$/.test(upper) || /TURKEY|TÜRKIYE|ISTANBUL|ANKARA/.test(upper)) return "TR";
+  if (/(,\s*|\b)(GB|UK)$/.test(upper) || /UNITED KINGDOM|LONDON/.test(upper)) return "GB";
+  if (/(,\s*|\b)DE$/.test(upper) || /GERMANY|BERLIN|MUNICH/.test(upper)) return "DE";
+  if (/(,\s*|\b)JP$/.test(upper) || /JAPAN|TOKYO|OSAKA/.test(upper)) return "JP";
+  if (/(,\s*|\b)KR$/.test(upper) || /KOREA|SEOUL/.test(upper)) return "KR";
+  return "OTHER";
+}
+
+export function isMalaysianProfile(
+  profile?: { country?: string; location?: string } | null
+): boolean {
+  if (!profile) return false;
+  if (profile.country && profile.country.trim()) {
+    return profile.country.trim().toUpperCase() === "MY";
+  }
+  return inferCountryFromLocation(profile.location) === "MY";
+}
+
 export const TVET_LEVELS: TvetLevel[] = [
   "SKM 1",
   "SKM 2",
@@ -323,6 +376,7 @@ export interface BuilderProfile {
   handlePaidMyrc?: number;
   bio: string;
   location: string;
+  country?: string;
   availability: AvailabilityStatus;
   hourlyRateUsd?: number;
   skills: string[];

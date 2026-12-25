@@ -10,6 +10,7 @@ import {
   BUILDER_CATEGORIES,
   TIER_META,
   fmtUsd,
+  isMalaysianProfile,
   type BuilderCategory,
   type ComplianceTier,
 } from "@/lib/types";
@@ -26,7 +27,10 @@ export function BuildersTab() {
   const [categoryFilter, setCategoryFilter] = useState<"all" | BuilderCategory>("all");
   const [tvetOnly, setTvetOnly] = useState(false);
 
-  const tvetCount = useMemo(() => builders.filter((b) => Boolean(b.tvet)).length, [builders]);
+  const tvetCount = useMemo(
+    () => builders.filter((b) => isMalaysianProfile(b) && Boolean(b.tvet)).length,
+    [builders]
+  );
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -43,7 +47,7 @@ export function BuildersTab() {
       .filter((b) => {
         if (tierFilter !== "all" && b.tier !== tierFilter) return false;
         if (categoryFilter !== "all" && (b.category || "Engineer") !== categoryFilter) return false;
-        if (tvetOnly && !b.tvet) return false;
+        if (tvetOnly && !(isMalaysianProfile(b) && Boolean(b.tvet))) return false;
         if (!q) return true;
         return (
           b.handle.toLowerCase().includes(q) ||
@@ -106,7 +110,7 @@ export function BuildersTab() {
                   : "bg-inset text-fgSecondary hover:bg-elevated hover:text-fg"
               }`}
             >
-              {t("builders.tvetCertified")} ({tvetCount})
+              {t("builders.tvetCertified")} · MY ({tvetCount})
             </button>
           </div>
         </div>

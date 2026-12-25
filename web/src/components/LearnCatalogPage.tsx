@@ -21,7 +21,7 @@ import {
   type LearnCategory,
 } from "@/lib/learnData";
 import { useSphereStore } from "@/lib/sphereStore";
-import { shortAddr } from "@/lib/types";
+import { isMalaysianProfile, shortAddr } from "@/lib/types";
 import { BuilderAvatar } from "./BuilderAvatar";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { MobileNavDrawer } from "./MobileNavDrawer";
@@ -31,7 +31,7 @@ import { useWallet } from "./WalletContext";
 
 export function LearnCatalogPage() {
   const { theme, toggleTheme } = useTheme();
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const { address } = useWallet();
   const { learnProgress, getProfileByAddress } = useSphereStore();
   const profile = getProfileByAddress(address);
@@ -279,7 +279,8 @@ export function LearnCatalogPage() {
                         <span className="rounded-full bg-inset px-2.5 py-0.5 font-mono text-[10px] text-fgMuted">
                           {track.level}
                         </span>
-                        {(track.level === "Beginner" || track.level === "All Levels") && (
+                        {(isMalaysianProfile(profile) || locale === "ms") &&
+                          (track.level === "Beginner" || track.level === "All Levels") && (
                           <span className="rounded-full bg-inset px-2.5 py-0.5 font-mono text-[10px] text-fgSecondary">
                             TVET Upskilling
                           </span>

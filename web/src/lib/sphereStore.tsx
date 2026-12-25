@@ -32,6 +32,8 @@ import {
 } from "./seedData";
 import {
   ASSET_USD_RATE,
+  inferCountryFromLocation,
+  isMalaysianProfile,
   type AssetSymbol,
   type AssignedBadge,
   type AuditReceipt,
@@ -81,6 +83,7 @@ interface RegisterProfileInput {
   category?: BuilderCategory;
   bio: string;
   location: string;
+  country?: string;
   skills: string[];
   github?: string;
   xHandle?: string;
@@ -365,7 +368,7 @@ const SEED_HANDLE_VOUCHERS: HandleVoucher[] = [
   },
 ];
 
-const STORAGE_KEY = "spherex-state-v7";
+const STORAGE_KEY = "spherex-state-v8";
 const HANDLE_RE = /^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$/;
 
 const INITIAL_STATE: PersistedState = {
@@ -696,6 +699,11 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
       }
 
       const now = new Date().toISOString();
+      const resolvedCountry = (
+        input.country?.trim().toUpperCase() ||
+        existing?.country ||
+        inferCountryFromLocation(input.location)
+      ).toUpperCase();
       const expiryIso = isHandleChange
         ? new Date(Date.now() + HANDLE_PRICING.periodDays * 86_400_000).toISOString()
         : existing?.handleExpiresAt ||
@@ -713,6 +721,7 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
             avatarUri: input.avatarUri ?? existing.avatarUri,
             bio: input.bio.trim(),
             location: input.location.trim(),
+            country: resolvedCountry,
             skills: input.skills.filter(Boolean),
             github: input.github?.trim() || undefined,
             xHandle: input.xHandle?.trim().replace(/^@/, "") || undefined,
@@ -734,6 +743,7 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
             avatarUri: input.avatarUri,
             bio: input.bio.trim() || "Building sovereign apps and credentials on TEIZA.",
             location: input.location.trim() || "Global",
+            country: resolvedCountry,
             availability: "available",
             hourlyRateUsd:
               input.hourlyRateUsd && input.hourlyRateUsd > 0
@@ -773,6 +783,7 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
           avatarUri: baseProfile.avatarUri ?? null,
           bio: baseProfile.bio,
           location: baseProfile.location,
+          country: baseProfile.country ?? "OTHER",
           availability: baseProfile.availability,
           hourlyRateUsd: baseProfile.hourlyRateUsd ?? null,
           xHandle: baseProfile.xHandle ?? null,
@@ -1140,6 +1151,12 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
       );
       if (!recipient) return { ok: false, error: "Recipient .teiza builder not found." };
       if (!input.title.trim()) return { ok: false, error: "Certificate title is required." };
+      if (input.category === "TVET" && !isMalaysianProfile(recipient)) {
+        return {
+          ok: false,
+          error: "TVET certificates (JPK / MQA / MTUN) can only be issued to Malaysian (MY) profiles.",
+        };
+      }
 
       const seq = String(state.nextCertSeq).padStart(3, "0");
       const certCode = `SX-CERT-2026-${seq}`;
@@ -1281,6 +1298,12 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
       const recipient = state.builders.find((b) => b.address.toLowerCase() === addrLower);
       if (!recipient) {
         return { ok: false, error: "Claim your .teiza handle first before adding a TVET badge." };
+      }
+      if (!isMalaysianProfile(recipient)) {
+        return {
+          ok: false,
+          error: "Malaysian TVET credentials (SKM / DKM / DLKM) are only available for builders in Malaysia (MY).",
+        };
       }
       if (!input.nossCode.trim() || !input.field.trim() || !input.institution.trim()) {
         return { ok: false, error: "Enter NOSS code, skill field, and training institution." };
@@ -1479,6 +1502,12 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
       if (!badgeDef) {
         return { ok: false, error: "Select a valid badge from the catalog." };
       }
+      if (badgeDef.id === "ach-tvet" && !isMalaysianProfile(recipient)) {
+        return {
+          ok: false,
+          error: "The TVET Malaysia badge can only be assigned to Malaysian (MY) profiles.",
+        };
+      }
       const assignedBy = input.assignedBy.trim() || "TEIZA Foundation";
       const now = new Date().toISOString();
       const tokenId = state.nextTokenId;
@@ -1618,6 +1647,12 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
       }
 
       if (target.kind === "tvet" && target.tvetPayload) {
+        if (!isMalaysianProfile(recipient)) {
+          return {
+            ok: false,
+            error: "Cannot approve TVET credential for a non-Malaysian profile.",
+          };
+        }
         const tp = target.tvetPayload;
         const seq = String(state.nextCertSeq).padStart(3, "0");
         const certCode = `SX-CERT-2026-${seq}`;
