@@ -13,7 +13,6 @@ import {
   Globe,
   Lock,
   Moon,
-  ShieldCheck,
   Sun,
 } from "lucide-react";
 import { useSphereStore } from "@/lib/sphereStore";
@@ -40,7 +39,10 @@ import { PortfolioV2Sections } from "./PortfolioV2Sections";
 import { SphereXLogo } from "./SphereXLogo";
 import { ToastStack, type ToastItem } from "./ToastBanner";
 import { TvetBadge } from "./TvetBadge";
+import { VerifiedBadge } from "./VerifiedBadge";
 import { useTheme } from "./useTheme";
+
+type ProfileTabId = "overview" | "projects" | "badges" | "resume";
 
 export function PublicProfilePage({ handle }: { handle: string }) {
   const { theme, toggleTheme } = useTheme();
@@ -48,6 +50,7 @@ export function PublicProfilePage({ handle }: { handle: string }) {
   const [copied, setCopied] = useState(false);
   const [hireOpen, setHireOpen] = useState(false);
   const [achievementsOpen, setAchievementsOpen] = useState(false);
+  const [profileTab, setProfileTab] = useState<ProfileTabId>("overview");
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const profile = getProfileByHandle(handle);
@@ -178,15 +181,6 @@ export function PublicProfilePage({ handle }: { handle: string }) {
                       <span className="rounded-full bg-inset/90 px-2.5 py-0.5 font-mono text-[10px] text-fgSecondary">
                         {profile.did}
                       </span>
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase ${
-                          profile.tier > 0 ? "text-success" : "bg-inset text-fgMuted"
-                        }`}
-                        style={profile.tier > 0 ? { backgroundColor: "var(--success-bg)" } : undefined}
-                      >
-                        {profile.tier > 0 && <ShieldCheck className="h-3 w-3" />}
-                        {TIER_META[profile.tier].short}
-                      </span>
                       <span className="rounded-full bg-inset/90 px-2.5 py-0.5 font-mono text-[10px] text-fgSecondary">
                         {profile.category || "Engineer"}
                       </span>
@@ -201,8 +195,9 @@ export function PublicProfilePage({ handle }: { handle: string }) {
                         {AVAILABILITY_META[profile.availability || "available"].short}
                       </span>
                     </div>
-                    <h1 className="mt-3 text-3xl font-semibold tracking-tight text-fg sm:text-4xl">
-                      {profile.handle}.teiza
+                    <h1 className="mt-3 flex flex-wrap items-center gap-2 text-3xl font-semibold tracking-tight text-fg sm:text-4xl">
+                      <span>{profile.handle}.teiza</span>
+                      <VerifiedBadge tier={profile.tier} issuerLabel={profile.issuerLabel} size="lg" />
                     </h1>
                     <p className="mt-1 text-sm text-fgSecondary">
                       {profile.displayName} · {profile.location}
@@ -334,7 +329,42 @@ export function PublicProfilePage({ handle }: { handle: string }) {
               </div>
             </section>
 
+            {/* Profile Section Tabs */}
+            <nav
+              aria-label="Profile sections"
+              className="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar rounded-2xl bg-surface p-1.5"
+            >
+              {(
+                [
+                  { id: "overview", label: "Overview" },
+                  { id: "projects", label: `Projects (${profile.projects.length})` },
+                  {
+                    id: "badges",
+                    label: `Badges & Certs (${unlockedAchievements.length + (profile.certificates?.length ?? 0)})`,
+                  },
+                  {
+                    id: "resume",
+                    label: `Resume (${(profile.experience?.length ?? 0) + (profile.endorsements?.length ?? 0)})`,
+                  },
+                ] as Array<{ id: ProfileTabId; label: string }>
+              ).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setProfileTab(t.id)}
+                  className={`shrink-0 rounded-xl px-4 py-2 text-xs font-medium transition ${
+                    profileTab === t.id
+                      ? "bg-cta text-ctaFg"
+                      : "text-fgSecondary hover:bg-elevated hover:text-fg"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </nav>
+
             {/* Earnings Chart + Asset Breakdown */}
+            {profileTab === "overview" && (
             <section className="grid gap-6 lg:grid-cols-12">
               <div className="rounded-3xl bg-surface p-6 lg:col-span-7">
                 <h2 className="mb-3 text-base font-semibold text-fg">
@@ -381,9 +411,15 @@ export function PublicProfilePage({ handle }: { handle: string }) {
                 </div>
               </div>
             </section>
+            )}
 
             {/* Shipped Projects Grid */}
-            {profile.projects.length > 0 && (
+            {profileTab === "projects" && (
+              profile.projects.length === 0 ? (
+                <div className="rounded-3xl bg-surface p-12 text-center text-xs text-fgMuted">
+                  No shipped projects published yet.
+                </div>
+              ) : (
               <section className="space-y-3">
                 <h2 className="text-lg font-semibold text-fg">Shipped Projects</h2>
                 <div className="grid gap-4 md:grid-cols-2">
@@ -426,12 +462,14 @@ export function PublicProfilePage({ handle }: { handle: string }) {
                   })}
                 </div>
               </section>
+              )
             )}
 
             {/* V2 Reputation, Achievements, Certificates, Heatmap, Experience & Endorsements */}
             <PortfolioV2Sections
               profile={profile}
               isOwner={false}
+              activeSection={profileTab === "projects" ? "none" : profileTab}
               onToast={pushToast}
               openHireModal={hireOpen}
               onCloseHireModal={() => setHireOpen(false)}

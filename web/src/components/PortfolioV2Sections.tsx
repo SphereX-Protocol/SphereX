@@ -35,9 +35,12 @@ import { BuilderAvatar } from "./BuilderAvatar";
 import { CertificateModal } from "./CertificateModal";
 import { useWallet } from "./WalletContext";
 
+export type PortfolioSectionFilter = "all" | "overview" | "badges" | "resume" | "none";
+
 interface PortfolioV2SectionsProps {
   profile: BuilderProfile;
   isOwner: boolean;
+  activeSection?: PortfolioSectionFilter;
   onToast?: (msg: string, tone?: "success" | "info" | "danger") => void;
   openHireModal?: boolean;
   onCloseHireModal?: () => void;
@@ -46,10 +49,14 @@ interface PortfolioV2SectionsProps {
 export function PortfolioV2Sections({
   profile,
   isOwner,
+  activeSection = "all",
   onToast,
   openHireModal = false,
   onCloseHireModal,
 }: PortfolioV2SectionsProps) {
+  const showOverview = activeSection === "all" || activeSection === "overview";
+  const showBadges = activeSection === "all" || activeSection === "badges";
+  const showResume = activeSection === "all" || activeSection === "resume";
   const { address, openModal } = useWallet();
   const { verificationClaims, addExperience, addEndorsement, submitHireRequest } = useSphereStore();
 
@@ -64,8 +71,8 @@ export function PortfolioV2Sections({
       const score = (x: typeof a) => (x.unlocked ? 2 : x.pendingClaim ? 1 : 0);
       return score(b) - score(a);
     });
-    return sorted.slice(0, 8);
-  }, [achievements]);
+    return sorted.slice(0, activeSection === "badges" ? 16 : 8);
+  }, [achievements, activeSection]);
 
   const [activeCert, setActiveCert] = useState<Certificate | null>(null);
   const [achievementsModalOpen, setAchievementsModalOpen] = useState(false);
@@ -168,8 +175,10 @@ export function PortfolioV2Sections({
   }
 
   return (
-    <div className="space-y-6">
-      {/* Reputation Score + Rank Breakdown */}
+    <div className={activeSection === "none" ? "" : "space-y-6"}>
+      {/* Reputation Score + Rank Breakdown + Activity Heatmap (Overview) */}
+      {showOverview && (
+        <>
       <section className="rounded-3xl bg-surface p-6">
         <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-5">
@@ -226,7 +235,14 @@ export function PortfolioV2Sections({
         </div>
       </section>
 
-      {/* Achievements Shelf */}
+      {/* 16-Week Activity Heatmap */}
+      <ActivityHeatmap days={profile.activityWeeks ?? []} />
+        </>
+      )}
+
+      {/* Achievements Shelf & Verifiable Certificates Vault */}
+      {showBadges && (
+        <>
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -432,11 +448,11 @@ export function PortfolioV2Sections({
           </div>
         )}
       </section>
-
-      {/* 16-Week Activity Heatmap */}
-      <ActivityHeatmap days={profile.activityWeeks ?? []} />
+        </>
+      )}
 
       {/* Experience & Education + Endorsements */}
+      {showResume && (
       <section className="grid gap-6 lg:grid-cols-12">
         <div className="rounded-3xl bg-surface p-6 lg:col-span-6">
           <div className="flex items-center justify-between">
@@ -551,6 +567,7 @@ export function PortfolioV2Sections({
           )}
         </div>
       </section>
+      )}
 
       {/* Printable Certificate Modal */}
       {activeCert && <CertificateModal cert={activeCert} onClose={() => setActiveCert(null)} />}

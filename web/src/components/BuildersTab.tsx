@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowRight, Award, Search, ShieldCheck } from "lucide-react";
+import { ArrowRight, Award, Search } from "lucide-react";
 import { useSphereStore } from "@/lib/sphereStore";
 import {
   AVAILABILITY_META,
@@ -15,6 +15,7 @@ import {
 import { computeReputation } from "@/lib/reputation";
 import { BuilderAvatar } from "./BuilderAvatar";
 import { TvetBadge } from "./TvetBadge";
+import { VerifiedBadge } from "./VerifiedBadge";
 
 export function BuildersTab() {
   const { builders } = useSphereStore();
@@ -154,13 +155,7 @@ export function BuildersTab() {
                   </span>
                   <TvetBadge tvet={b.tvet} compact />
                 </div>
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[9px] font-medium uppercase ${
-                    b.tier > 0 ? "text-success" : "bg-inset text-fgMuted"
-                  }`}
-                  style={b.tier > 0 ? { backgroundColor: "var(--success-bg)" } : undefined}
-                >
-                  {b.tier > 0 && <ShieldCheck className="h-2.5 w-2.5" />}
+                <span className="rounded-full bg-inset px-2 py-0.5 font-mono text-[9px] font-medium uppercase text-fgMuted">
                   {TIER_META[b.tier].short}
                 </span>
               </div>
@@ -173,7 +168,10 @@ export function BuildersTab() {
                   tier={b.tier}
                 />
                 <div className="min-w-0">
-                  <h2 className="truncate text-base font-semibold text-fg">{b.handle}.teiza</h2>
+                  <h2 className="flex items-center gap-1.5 truncate text-base font-semibold text-fg">
+                    <span className="truncate">{b.handle}.teiza</span>
+                    <VerifiedBadge tier={b.tier} issuerLabel={b.issuerLabel} size="sm" />
+                  </h2>
                   <div className="truncate text-xs text-fgMuted">
                     {b.displayName} · {b.location}
                   </div>

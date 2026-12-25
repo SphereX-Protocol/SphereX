@@ -15,7 +15,6 @@ import {
   Pencil,
   Plus,
   Settings,
-  ShieldCheck,
   X,
 } from "lucide-react";
 import { useSphereStore } from "@/lib/sphereStore";
@@ -41,7 +40,10 @@ import { BuilderAvatar } from "./BuilderAvatar";
 import { DottedAreaChart } from "./DottedAreaChart";
 import { PortfolioV2Sections } from "./PortfolioV2Sections";
 import { TvetBadge } from "./TvetBadge";
+import { VerifiedBadge } from "./VerifiedBadge";
 import { useWallet } from "./WalletContext";
+
+type ProfileTabId = "overview" | "projects" | "badges" | "resume";
 
 interface PortfolioTabProps {
   onGoToPassport: () => void;
@@ -72,6 +74,7 @@ export function PortfolioTab({ onGoToPassport, onToast }: PortfolioTabProps) {
   );
   const [hireModalOpen, setHireModalOpen] = useState(false);
   const [achievementsOpen, setAchievementsOpen] = useState(false);
+  const [profileTab, setProfileTab] = useState<ProfileTabId>("overview");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
@@ -377,15 +380,6 @@ export function PortfolioTab({ onGoToPassport, onToast }: PortfolioTabProps) {
                 <span className="rounded-full bg-inset px-2.5 py-0.5 font-mono text-[10px] text-fgSecondary">
                   {profile.did}
                 </span>
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase ${
-                    profile.tier > 0 ? "text-success" : "bg-inset text-fgMuted"
-                  }`}
-                  style={profile.tier > 0 ? { backgroundColor: "var(--success-bg)" } : undefined}
-                >
-                  {profile.tier > 0 && <ShieldCheck className="h-3 w-3" />}
-                  {TIER_META[profile.tier].short}
-                </span>
                 <span className="rounded-full bg-inset px-2.5 py-0.5 font-mono text-[10px] text-fgSecondary">
                   {profile.category || "Engineer"}
                 </span>
@@ -400,8 +394,9 @@ export function PortfolioTab({ onGoToPassport, onToast }: PortfolioTabProps) {
                 </span>
               </div>
 
-              <h1 className="mt-2.5 text-2xl font-semibold tracking-tight text-fg sm:text-4xl">
-                {profile.handle}.teiza
+              <h1 className="mt-2.5 flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight text-fg sm:text-4xl">
+                <span>{profile.handle}.teiza</span>
+                <VerifiedBadge tier={profile.tier} issuerLabel={profile.issuerLabel} size="lg" />
               </h1>
               <p className="mt-0.5 text-xs text-fgMuted sm:text-sm">
                 {profile.displayName} · {profile.location}
@@ -625,7 +620,42 @@ export function PortfolioTab({ onGoToPassport, onToast }: PortfolioTabProps) {
         </div>
       </section>
 
-      {/* Analytics Row: DottedAreaChart + Asset Breakdown */}
+      {/* Profile Section Tabs */}
+      <nav
+        aria-label="Portfolio sections"
+        className="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar rounded-2xl bg-surface p-1.5"
+      >
+        {(
+          [
+            { id: "overview", label: "Overview" },
+            { id: "projects", label: `Projects (${profile.projects.length})` },
+            {
+              id: "badges",
+              label: `Badges & Certs (${unlockedAchievements.length + (profile.certificates?.length ?? 0)})`,
+            },
+            {
+              id: "resume",
+              label: `Resume (${(profile.experience?.length ?? 0) + (profile.endorsements?.length ?? 0)})`,
+            },
+          ] as Array<{ id: ProfileTabId; label: string }>
+        ).map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setProfileTab(t.id)}
+            className={`shrink-0 rounded-xl px-4 py-2 text-xs font-medium transition ${
+              profileTab === t.id
+                ? "bg-cta text-ctaFg"
+                : "text-fgSecondary hover:bg-elevated hover:text-fg"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </nav>
+
+      {/* Analytics Row: DottedAreaChart + Asset Breakdown (Overview) */}
+      {profileTab === "overview" && (
       <section className="grid gap-6 lg:grid-cols-12">
         <div className="rounded-3xl bg-surface p-6 lg:col-span-7">
           <div className="mb-4 flex items-center justify-between">
@@ -719,8 +749,10 @@ export function PortfolioTab({ onGoToPassport, onToast }: PortfolioTabProps) {
           )}
         </div>
       </section>
+      )}
 
-      {/* Shipped Projects & Case Studies */}
+      {/* Shipped Projects & Case Studies (Projects Tab) */}
+      {profileTab === "projects" && (
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -842,11 +874,13 @@ export function PortfolioTab({ onGoToPassport, onToast }: PortfolioTabProps) {
           </div>
         )}
       </section>
+      )}
 
       {/* V2 Reputation, Achievements, Certificates, Heatmap, Experience & Endorsements */}
       <PortfolioV2Sections
         profile={profile}
         isOwner={isOwner}
+        activeSection={profileTab === "projects" ? "none" : profileTab}
         onToast={onToast}
         openHireModal={hireModalOpen}
         onCloseHireModal={() => setHireModalOpen(false)}
@@ -860,7 +894,8 @@ export function PortfolioTab({ onGoToPassport, onToast }: PortfolioTabProps) {
         onToast={onToast}
       />
 
-      {/* Proof-of-Work & Credentials Timeline */}
+      {/* Proof-of-Work & Credentials Timeline (Projects Tab) */}
+      {profileTab === "projects" && (
       <section className="rounded-3xl bg-surface p-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -900,6 +935,7 @@ export function PortfolioTab({ onGoToPassport, onToast }: PortfolioTabProps) {
           ))}
         </div>
       </section>
+      )}
 
       {/* Add Project Modal */}
       {addModalOpen && (

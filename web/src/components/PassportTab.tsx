@@ -34,6 +34,7 @@ import {
   type TvetLevel,
 } from "@/lib/types";
 import { BuilderAvatar } from "./BuilderAvatar";
+import { VerifiedBadge } from "./VerifiedBadge";
 import { useWallet } from "./WalletContext";
 
 interface PassportTabProps {
@@ -365,8 +366,11 @@ export function PassportTab({ onToast }: PassportTabProps) {
                 </span>
               )}
             </div>
-            <h1 className="mt-2.5 truncate text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
-              {profile ? `${profile.handle}.teiza` : "Claim Your .teiza Handle"}
+            <h1 className="mt-2.5 flex flex-wrap items-center gap-2 truncate text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
+              <span>{profile ? `${profile.handle}.teiza` : "Claim Your .teiza Handle"}</span>
+              {profile && (
+                <VerifiedBadge tier={profile.tier} issuerLabel={profile.issuerLabel} size="md" />
+              )}
             </h1>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-fgMuted">
               <span>{shortAddr(address)}</span>

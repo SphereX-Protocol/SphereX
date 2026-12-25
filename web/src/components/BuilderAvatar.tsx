@@ -91,19 +91,6 @@ export function BuilderAvatar({
           </svg>
         )}
       </div>
-
-      {tier !== undefined && tier > 0 && (size === "lg" || size === "xl") && (
-        <span
-          title={`Tier ${tier} Verified`}
-          className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-canvas ring-2 ring-canvas"
-        >
-          <span
-            className={`h-2.5 w-2.5 rounded-full ${
-              tier === 2 ? "bg-success" : "bg-fg"
-            }`}
-          />
-        </span>
-      )}
     </div>
   );
 }
