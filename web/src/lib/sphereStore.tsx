@@ -368,7 +368,7 @@ const SEED_HANDLE_VOUCHERS: HandleVoucher[] = [
   },
 ];
 
-const STORAGE_KEY = "spherex-state-v10";
+const STORAGE_KEY = "spherex-state-v11";
 const HANDLE_RE = /^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$/;
 
 const INITIAL_STATE: PersistedState = {

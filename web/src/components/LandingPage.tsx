@@ -56,13 +56,6 @@ const ECOSYSTEM_PARTNERS: EcosystemPartner[] = [
     heightClass: "h-7 sm:h-8",
   },
   {
-    name: "FinranX",
-    href: "https://finranx.com",
-    darkSrc: "/images/partners/finranx-dark.png",
-    lightSrc: "/images/partners/finranx.png",
-    heightClass: "h-6 sm:h-7",
-  },
-  {
     name: "BLOX",
     href: "https://www.blox.my",
     darkSrc: "/images/partners/blox-dark.svg",

@@ -429,7 +429,7 @@ function transferFrom(address, address, uint256) public pure {
           },
           {
             heading: "MyDAC & Consortium Alignment",
-            body: "Working alongside Malaysia Blockchain Consortium, Finran Group, MyDAC, and IT Park Dushanbe, TEIZA enables sovereign digital asset adoption with transparent oversight across ASEAN and Central Asia.",
+            body: "Working alongside MyDAC, BLOX, and IT Park Dushanbe, TEIZA enables sovereign digital asset adoption with transparent oversight across ASEAN and Central Asia.",
             tip: "SphereX also supports native TEIZA and global USDC pools so cross-border teams get instant multi-asset flexibility.",
           },
         ],
