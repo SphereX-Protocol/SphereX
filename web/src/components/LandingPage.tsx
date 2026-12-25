@@ -589,7 +589,7 @@ export function LandingPage({ initialNetwork }: { initialNetwork: TeizaNetworkSt
       </section>
 
       {/* Section 6 — Wide Footer Band with Clean Side Margins */}
-      <footer className="w-full px-4 sm:px-6 lg:px-8">
+      <footer className="mx-auto w-full max-w-[1320px] px-4 sm:px-8 md:px-12 lg:px-20">
         <div className="relative w-full overflow-hidden rounded-t-[32px] bg-surface">
           {/* Subtle top specular hairline */}
           <div
