@@ -206,7 +206,7 @@ export function LandingPage({ initialNetwork }: { initialNetwork: TeizaNetworkSt
   const { theme, toggleTheme } = useTheme();
   const { t } = useI18n();
   const { address } = useWallet();
-  const { opportunities, builders, getProfileByAddress } = useSphereStore();
+  const { opportunities, getProfileByAddress } = useSphereStore();
   const profile = getProfileByAddress(address);
 
   const [activeHubId, setActiveHubId] = useState<string>("my");
@@ -216,10 +216,6 @@ export function LandingPage({ initialNetwork }: { initialNetwork: TeizaNetworkSt
   );
 
   const openOpps = useMemo(() => opportunities.filter((o) => o.status === "open"), [opportunities]);
-  const totalEscrowedUsd = useMemo(
-    () => openOpps.reduce((sum, o) => sum + o.usdEquivalent, 0),
-    [openOpps]
-  );
   const featuredOpps = useMemo(() => openOpps.slice(0, 3), [openOpps]);
 
   return (
@@ -347,20 +343,6 @@ export function LandingPage({ initialNetwork }: { initialNetwork: TeizaNetworkSt
             >
               {t("landing.claimPassport")}
             </Link>
-          </div>
-
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 font-mono text-[11px] text-fgMuted">
-            <span className="text-success">{fmtCompactUsd(totalEscrowedUsd)} Escrowed</span>
-            <span aria-hidden="true">·</span>
-            <span>{openOpps.length} Active Opportunities</span>
-            <span aria-hidden="true">·</span>
-            <span>{builders.length} Verified Builders</span>
-            <span aria-hidden="true">·</span>
-            <span>
-              {initialNetwork?.blockNumber
-                ? `TEIZA Devnet #${initialNetwork.blockNumber.toLocaleString()}`
-                : "TEIZA Devnet · 36854461"}
-            </span>
           </div>
         </div>
       </section>
