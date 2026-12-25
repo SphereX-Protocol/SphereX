@@ -168,7 +168,7 @@ function TestimonialCard({ item }: { item: Testimonial }) {
 
 export function LandingPage({ initialNetwork }: { initialNetwork: TeizaNetworkStatus | null }) {
   const { theme, toggleTheme } = useTheme();
-  const { address, isVerified } = useWallet();
+  const { address } = useWallet();
   const { opportunities, builders, getProfileByAddress } = useSphereStore();
   const profile = getProfileByAddress(address);
 
@@ -259,11 +259,6 @@ export function LandingPage({ initialNetwork }: { initialNetwork: TeizaNetworkSt
                   size="sm"
                 />
                 <span>{profile ? `${profile.handle}.teiza` : shortAddr(address)}</span>
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    isVerified ? "bg-success" : "bg-fgSecondary"
-                  }`}
-                />
               </Link>
             )}
 

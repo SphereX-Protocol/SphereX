@@ -300,10 +300,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
     activeProviderRef.current = null;
     setAddress(trimmed);
+    setEmail(null);
+    setSession(null);
     setChainId(TEIZA_DEVNET.chainId);
     setIsWatchOnly(true);
     setWalletName("Preview / Watch");
     try {
+      localStorage.removeItem(EMAIL_KEY);
+      localStorage.removeItem(SESSION_KEY);
       localStorage.setItem(WATCH_KEY, trimmed);
     } catch {
       // ignore

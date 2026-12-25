@@ -20,10 +20,17 @@ import {
   writeSetAvatar,
   writeSubmitWork,
 } from "./onchainWrite";
-import { SEED_BUILDERS, SEED_OPPORTUNITIES, SEED_RECEIPTS } from "./seedData";
+import { getBadgeById } from "./badges";
+import {
+  SEED_BUILDERS,
+  SEED_OPPORTUNITIES,
+  SEED_RECEIPTS,
+  SEED_VERIFICATION_CLAIMS,
+} from "./seedData";
 import {
   ASSET_USD_RATE,
   type AssetSymbol,
+  type AssignedBadge,
   type AuditReceipt,
   type AvailabilityStatus,
   type BuilderCategory,
@@ -45,6 +52,7 @@ import {
   type TvetAuthority,
   type TvetCredential,
   type TvetLevel,
+  type VerificationClaim,
 } from "./types";
 
 interface PersistedState {
@@ -52,6 +60,7 @@ interface PersistedState {
   opportunities: Opportunity[];
   receipts: AuditReceipt[];
   hireRequests: HireRequest[];
+  verificationClaims: VerificationClaim[];
   learnProgress: Record<string, LearnTrackProgress>;
   nextTokenId: number;
   nextOppId: number;
@@ -69,6 +78,7 @@ interface RegisterProfileInput {
   github?: string;
   xHandle?: string;
   website?: string;
+  hourlyRateUsd?: number;
   avatarUri?: string;
   provider?: unknown | null;
 }
@@ -105,7 +115,40 @@ interface AttachTvetInput {
   institution: string;
   authority: TvetAuthority;
   serialNumber?: string;
+  proofUrl?: string;
   verifiedByIssuer?: boolean;
+  provider?: unknown | null;
+}
+
+interface SubmitTierClaimInput {
+  address: string;
+  requestedTier: ComplianceTier;
+  issuerLabel: string;
+  proofUrl?: string;
+  note?: string;
+}
+
+interface SubmitBadgeClaimInput {
+  address: string;
+  badgeId: string;
+  proofUrl?: string;
+  note?: string;
+}
+
+interface ReviewClaimInput {
+  claimId: string;
+  decision: "approved" | "rejected";
+  reviewerName?: string;
+  reviewNote?: string;
+  provider?: unknown | null;
+}
+
+interface ManualBadgeAssignInput {
+  recipientHandle: string;
+  badgeId: string;
+  assignedBy: string;
+  citation?: string;
+  proofUrl?: string;
   provider?: unknown | null;
 }
 
@@ -171,6 +214,7 @@ interface SphereStoreContextValue {
   opportunities: Opportunity[];
   receipts: AuditReceipt[];
   hireRequests: HireRequest[];
+  verificationClaims: VerificationClaim[];
   learnProgress: Record<string, LearnTrackProgress>;
   hydrated: boolean;
   markLessonComplete: (trackSlug: string, lessonId: string) => void;
@@ -214,7 +258,23 @@ interface SphereStoreContextValue {
   ) => Promise<{ ok: boolean; error?: string; certificate?: Certificate; ipfsCid?: string; txHash?: string }>;
   attachTvetCredential: (
     input: AttachTvetInput
-  ) => Promise<{ ok: boolean; error?: string; tvet?: TvetCredential; certificate?: Certificate; certCode?: string }>;
+  ) => Promise<{ ok: boolean; error?: string; tvet?: TvetCredential; claim?: VerificationClaim; certCode?: string }>;
+  submitTierVerificationClaim: (
+    input: SubmitTierClaimInput
+  ) => { ok: boolean; error?: string; claim?: VerificationClaim };
+  submitBadgeClaim: (
+    input: SubmitBadgeClaimInput
+  ) => { ok: boolean; error?: string; claim?: VerificationClaim };
+  reviewVerificationClaim: (
+    input: ReviewClaimInput
+  ) => Promise<{ ok: boolean; error?: string; claim?: VerificationClaim }>;
+  assignBadgeManually: (
+    input: ManualBadgeAssignInput
+  ) => Promise<{ ok: boolean; error?: string; badge?: AssignedBadge; ipfsCid?: string }>;
+  revokeAssignedBadge: (
+    recipientHandle: string,
+    badgeId: string
+  ) => { ok: boolean; error?: string };
   submitHireRequest: (
     input: HireRequestInput
   ) => Promise<{ ok: boolean; error?: string; request?: HireRequest }>;
@@ -245,7 +305,7 @@ interface SphereStoreContextValue {
   resetDemoState: () => void;
 }
 
-const STORAGE_KEY = "spherex-state-v5";
+const STORAGE_KEY = "spherex-state-v6";
 const HANDLE_RE = /^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$/;
 
 const INITIAL_STATE: PersistedState = {
@@ -253,6 +313,7 @@ const INITIAL_STATE: PersistedState = {
   opportunities: SEED_OPPORTUNITIES,
   receipts: SEED_RECEIPTS,
   hireRequests: [],
+  verificationClaims: SEED_VERIFICATION_CLAIMS,
   learnProgress: {},
   nextTokenId: 210,
   nextOppId: 9,
@@ -301,6 +362,7 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
               availability: b.availability ?? "available",
               projects: Array.isArray(b.projects) ? b.projects : [],
               certificates: Array.isArray(b.certificates) ? b.certificates : [],
+              assignedBadges: Array.isArray(b.assignedBadges) ? b.assignedBadges : [],
               experience: Array.isArray(b.experience) ? b.experience : [],
               endorsements: Array.isArray(b.endorsements) ? b.endorsements : [],
               activityWeeks: Array.isArray(b.activityWeeks) ? b.activityWeeks : new Array(112).fill(0),
@@ -309,6 +371,9 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
             opportunities: parsed.opportunities,
             receipts: parsed.receipts,
             hireRequests: Array.isArray(parsed.hireRequests) ? parsed.hireRequests : [],
+            verificationClaims: Array.isArray(parsed.verificationClaims)
+              ? parsed.verificationClaims
+              : SEED_VERIFICATION_CLAIMS,
             learnProgress:
               parsed.learnProgress && typeof parsed.learnProgress === "object"
                 ? parsed.learnProgress
@@ -344,6 +409,7 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
               availability: b.availability ?? "available",
               projects: Array.isArray(b.projects) ? b.projects : [],
               certificates: Array.isArray(b.certificates) ? b.certificates : [],
+              assignedBadges: Array.isArray(b.assignedBadges) ? b.assignedBadges : [],
               experience: Array.isArray(b.experience) ? b.experience : [],
               endorsements: Array.isArray(b.endorsements) ? b.endorsements : [],
               activityWeeks: Array.isArray(b.activityWeeks) ? b.activityWeeks : new Array(112).fill(0),
@@ -352,6 +418,9 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
             opportunities: parsed.opportunities,
             receipts: parsed.receipts,
             hireRequests: Array.isArray(parsed.hireRequests) ? parsed.hireRequests : [],
+            verificationClaims: Array.isArray(parsed.verificationClaims)
+              ? parsed.verificationClaims
+              : SEED_VERIFICATION_CLAIMS,
             learnProgress:
               parsed.learnProgress && typeof parsed.learnProgress === "object"
                 ? parsed.learnProgress
@@ -534,6 +603,10 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
             github: input.github?.trim() || undefined,
             xHandle: input.xHandle?.trim().replace(/^@/, "") || undefined,
             website: input.website?.trim() || undefined,
+            hourlyRateUsd:
+              input.hourlyRateUsd && input.hourlyRateUsd > 0
+                ? Math.round(input.hourlyRateUsd)
+                : undefined,
             updatedAt: now,
           }
         : {
@@ -546,6 +619,10 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
             bio: input.bio.trim() || "Building sovereign apps and credentials on TEIZA.",
             location: input.location.trim() || "Global",
             availability: "available",
+            hourlyRateUsd:
+              input.hourlyRateUsd && input.hourlyRateUsd > 0
+                ? Math.round(input.hourlyRateUsd)
+                : undefined,
             skills: input.skills.filter(Boolean).length
               ? input.skills.filter(Boolean)
               : ["Solidity", "TypeScript"],
@@ -580,6 +657,9 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
           bio: baseProfile.bio,
           location: baseProfile.location,
           availability: baseProfile.availability,
+          hourlyRateUsd: baseProfile.hourlyRateUsd ?? null,
+          xHandle: baseProfile.xHandle ?? null,
+          website: baseProfile.website ?? null,
           skills: baseProfile.skills,
           certificatesCount: baseProfile.certificates.length,
           projectsCount: baseProfile.projects.length,
@@ -992,104 +1072,45 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
       }
 
       const now = new Date().toISOString();
-      const seq = String(state.nextCertSeq).padStart(3, "0");
-      const certCode = `SX-CERT-2026-${seq}`;
-      const tokenId = state.nextTokenId;
       const serialSalt = input.serialNumber?.trim() || Date.now().toString(36);
+      const normalizedNoss = input.nossCode.trim().toUpperCase();
       const commitmentHash = keccak256(
         toHex(
-          `${recipient.did}|TVET|${input.level}|${input.nossCode.trim()}|${input.authority}|${serialSalt}`
+          `${recipient.did}|TVET|${input.level}|${normalizedNoss}|${input.authority}|${serialSalt}`
         )
       );
 
-      const title = `TVET ${input.level} · ${input.field.trim()}`;
-      const issuerName = `${input.authority} · ${input.institution.trim()}`;
-      const description = `${input.level} credential in ${input.field.trim()} under NOSS ${input.nossCode.trim()} issued by ${input.institution.trim()} (${input.authority}). Raw serial hashed locally — 0 bytes PII on-chain.`;
-
-      const pinned = await pinJson(
-        {
-          "@context": ["https://www.w3.org/2018/credentials/v1"],
-          type: ["VerifiableCredential", "MalaysiaTVETCredential"],
-          certCode,
-          tokenId,
-          title,
-          level: input.level,
-          nossCode: input.nossCode.trim(),
-          field: input.field.trim(),
-          institution: input.institution.trim(),
-          authority: input.authority,
-          verified: Boolean(input.verifiedByIssuer),
-          commitmentHash,
-          credentialSubject: {
-            id: recipient.did,
-            handle: `${recipient.handle}.teiza`,
-          },
-          issuanceDate: now,
-        },
-        `${certCode}-tvet.json`
-      );
-
-      let txHash: string | undefined;
-      if (pinned.uri && input.provider && input.verifiedByIssuer) {
-        try {
-          const res = await writeIssueCertificate({
-            provider: input.provider,
-            account: input.address,
-            recipient: recipient.address,
-            title,
-            issuerOrg: issuerName,
-            metadataUri: pinned.uri,
-            proofHash: commitmentHash,
-          });
-          txHash = res.txHash;
-        } catch {
-          // keep IPFS pin even if wallet cancels tx
-        }
-      }
-
+      // All self-claims start as unverified and enter the Admin Verification Approval Queue
       const tvet: TvetCredential = {
         level: input.level,
-        nossCode: input.nossCode.trim().toUpperCase(),
+        nossCode: normalizedNoss,
         field: input.field.trim(),
         institution: input.institution.trim(),
         authority: input.authority,
         commitmentHash,
-        verified: Boolean(input.verifiedByIssuer),
-        certCode,
+        verified: false,
         verifiedAt: now,
       };
 
-      const certificate: Certificate = {
-        id: `cert-${tokenId}`,
-        certCode,
-        tokenId,
-        title,
-        category: "TVET",
-        recipientHandle: recipient.handle,
-        recipientName: recipient.displayName,
-        recipientDid: recipient.did,
-        recipientAddress: recipient.address,
-        issuerName,
-        issuerVerified: Boolean(input.verifiedByIssuer),
-        description,
-        ipfsCid: pinned.cid || "bafkreitvetpending",
-        proofHash: commitmentHash,
-        txHash,
-        issuedAt: now,
-      };
-
-      const cred: SoulboundCredential = {
-        id: `cred-${tokenId}`,
-        tokenId,
-        kind: "certificate",
-        title,
-        issuer: issuerName,
-        refId: certCode,
-        awardAmount: 0,
-        assetSymbol: "CERT",
-        proofHash: commitmentHash,
-        issuedAt: now,
-        locked: true,
+      const claim: VerificationClaim = {
+        id: `claim-tvet-${Date.now().toString(36)}`,
+        kind: "tvet",
+        status: "pending",
+        builderAddress: recipient.address,
+        builderHandle: recipient.handle,
+        builderName: recipient.displayName,
+        title: `TVET ${input.level} · ${input.field.trim()}`,
+        summary: `Self-claimed Malaysian TVET credential under NOSS ${normalizedNoss} via ${input.institution.trim()} (${input.authority}). Raw serial hashed locally — awaiting admin approval.`,
+        proofUrl: input.proofUrl?.trim() || undefined,
+        commitmentHash,
+        tvetPayload: {
+          level: input.level,
+          nossCode: normalizedNoss,
+          field: input.field.trim(),
+          institution: input.institution.trim(),
+          authority: input.authority,
+        },
+        submittedAt: now,
       };
 
       updateState((prev) => ({
@@ -1099,26 +1120,476 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
             ? {
                 ...b,
                 tvet,
-                tier: input.verifiedByIssuer && b.tier < 1 ? 1 : b.tier,
-                credentialCommitment:
-                  input.verifiedByIssuer && !b.credentialCommitment
-                    ? commitmentHash
-                    : b.credentialCommitment,
-                issuerLabel:
-                  input.verifiedByIssuer && !b.issuerLabel ? issuerName : b.issuerLabel,
-                certificates: [certificate, ...b.certificates],
+                updatedAt: now,
+              }
+            : b
+        ),
+        verificationClaims: [
+          claim,
+          ...prev.verificationClaims.filter(
+            (c) =>
+              !(
+                c.status === "pending" &&
+                c.kind === "tvet" &&
+                c.builderAddress.toLowerCase() === addrLower
+              )
+          ),
+        ],
+      }));
+
+      return { ok: true, tvet, claim };
+    },
+    [state.builders, updateState]
+  );
+
+  const submitTierVerificationClaim = useCallback(
+    (input: SubmitTierClaimInput) => {
+      const addrLower = input.address.toLowerCase();
+      const recipient = state.builders.find((b) => b.address.toLowerCase() === addrLower);
+      if (!recipient) {
+        return { ok: false, error: "Claim your .teiza handle first before requesting tier verification." };
+      }
+      if (recipient.tier >= input.requestedTier) {
+        return { ok: false, error: `Your account is already at Tier ${recipient.tier}.` };
+      }
+      const duplicate = state.verificationClaims.find(
+        (c) =>
+          c.status === "pending" &&
+          c.kind === "ssdid_tier" &&
+          c.builderAddress.toLowerCase() === addrLower &&
+          c.tierPayload?.requestedTier === input.requestedTier
+      );
+      if (duplicate) {
+        return { ok: false, error: `Tier ${input.requestedTier} verification is already pending review.` };
+      }
+
+      const now = new Date().toISOString();
+      const commitmentHash = keccak256(
+        toHex(`${recipient.did}|TIER-${input.requestedTier}|${input.issuerLabel}|${now}`)
+      );
+
+      const claim: VerificationClaim = {
+        id: `claim-tier-${Date.now().toString(36)}`,
+        kind: "ssdid_tier",
+        status: "pending",
+        builderAddress: recipient.address,
+        builderHandle: recipient.handle,
+        builderName: recipient.displayName,
+        title: `SSDID Tier ${input.requestedTier} · ${input.issuerLabel}`,
+        summary:
+          input.note?.trim() ||
+          `Requested selective-disclosure upgrade to Tier ${input.requestedTier} via ${input.issuerLabel}. Zero raw PII stored on-chain.`,
+        proofUrl: input.proofUrl?.trim() || undefined,
+        commitmentHash,
+        tierPayload: {
+          requestedTier: input.requestedTier,
+          issuerLabel: input.issuerLabel,
+        },
+        submittedAt: now,
+      };
+
+      updateState((prev) => ({
+        ...prev,
+        verificationClaims: [claim, ...prev.verificationClaims],
+      }));
+
+      return { ok: true, claim };
+    },
+    [state.builders, state.verificationClaims, updateState]
+  );
+
+  const submitBadgeClaim = useCallback(
+    (input: SubmitBadgeClaimInput) => {
+      const addrLower = input.address.toLowerCase();
+      const recipient = state.builders.find((b) => b.address.toLowerCase() === addrLower);
+      if (!recipient) {
+        return { ok: false, error: "Claim your .teiza handle first before claiming a badge." };
+      }
+      const badge = getBadgeById(input.badgeId);
+      if (!badge) {
+        return { ok: false, error: "Badge not found in catalog." };
+      }
+      const alreadyAssigned = (recipient.assignedBadges ?? []).some((b) => b.badgeId === badge.id);
+      if (alreadyAssigned) {
+        return { ok: false, error: "You already hold this verified badge." };
+      }
+      const duplicate = state.verificationClaims.find(
+        (c) =>
+          c.status === "pending" &&
+          c.kind === "badge_claim" &&
+          c.builderAddress.toLowerCase() === addrLower &&
+          c.badgePayload?.badgeId === badge.id
+      );
+      if (duplicate) {
+        return { ok: false, error: "A verification request for this badge is already pending." };
+      }
+
+      const now = new Date().toISOString();
+      const claim: VerificationClaim = {
+        id: `claim-badge-${Date.now().toString(36)}`,
+        kind: "badge_claim",
+        status: "pending",
+        builderAddress: recipient.address,
+        builderHandle: recipient.handle,
+        builderName: recipient.displayName,
+        title: `Claim Badge · ${badge.title}`,
+        summary: input.note?.trim() || `Self-claim request for ${badge.title} (${badge.code}).`,
+        proofUrl: input.proofUrl?.trim() || undefined,
+        badgePayload: {
+          badgeId: badge.id,
+          badgeCode: badge.code,
+          badgeTitle: badge.title,
+        },
+        submittedAt: now,
+      };
+
+      updateState((prev) => ({
+        ...prev,
+        verificationClaims: [claim, ...prev.verificationClaims],
+      }));
+
+      return { ok: true, claim };
+    },
+    [state.builders, state.verificationClaims, updateState]
+  );
+
+  const assignBadgeManually = useCallback(
+    async (input: ManualBadgeAssignInput) => {
+      const targetHandle = normalizeHandle(input.recipientHandle);
+      const recipient = state.builders.find((b) => b.handle.toLowerCase() === targetHandle);
+      if (!recipient) {
+        return { ok: false, error: "Recipient .teiza profile not found." };
+      }
+      const badgeDef = getBadgeById(input.badgeId);
+      if (!badgeDef) {
+        return { ok: false, error: "Select a valid badge from the catalog." };
+      }
+      const assignedBy = input.assignedBy.trim() || "TEIZA Foundation";
+      const now = new Date().toISOString();
+      const tokenId = state.nextTokenId;
+      const proofHash = keccak256(
+        toHex(`${recipient.did}|BADGE|${badgeDef.code}|${assignedBy}|${now}`)
+      );
+
+      const pinned = await pinJson(
+        {
+          "@context": ["https://www.w3.org/2018/credentials/v1"],
+          type: ["VerifiableCredential", "SphereXBadgeAttestation"],
+          badgeId: badgeDef.id,
+          code: badgeDef.code,
+          title: badgeDef.title,
+          tier: badgeDef.tier,
+          recipientDid: recipient.did,
+          recipientHandle: `${recipient.handle}.teiza`,
+          assignedBy,
+          citation: input.citation?.trim() || badgeDef.description,
+          proofUrl: input.proofUrl?.trim() || null,
+          proofHash,
+          tokenId,
+          assignedAt: now,
+        },
+        `badge-${recipient.handle}-${badgeDef.code.toLowerCase()}.json`
+      );
+
+      const badge: AssignedBadge = {
+        id: `ab-${recipient.handle}-${badgeDef.code.toLowerCase()}-${Date.now().toString(36)}`,
+        badgeId: badgeDef.id,
+        code: badgeDef.code,
+        title: badgeDef.title,
+        tier: badgeDef.tier,
+        assignedBy,
+        citation: input.citation?.trim() || undefined,
+        proofUrl: input.proofUrl?.trim() || undefined,
+        ipfsCid: pinned.cid || "bafkreibadgelocal",
+        tokenId,
+        assignedAt: now,
+      };
+
+      const cred: SoulboundCredential = {
+        id: `cred-${tokenId}`,
+        tokenId,
+        kind: "achievement",
+        title: `Badge · ${badgeDef.title}`,
+        issuer: assignedBy,
+        refId: badgeDef.code,
+        awardAmount: 0,
+        assetSymbol: "ACHV",
+        proofHash,
+        issuedAt: now,
+        locked: true,
+      };
+
+      updateState((prev) => ({
+        ...prev,
+        builders: prev.builders.map((b) =>
+          b.handle.toLowerCase() === targetHandle
+            ? {
+                ...b,
+                assignedBadges: [
+                  badge,
+                  ...(b.assignedBadges ?? []).filter((ab) => ab.badgeId !== badgeDef.id),
+                ],
                 credentials: [cred, ...b.credentials],
                 updatedAt: now,
               }
             : b
         ),
         nextTokenId: tokenId + 1,
-        nextCertSeq: prev.nextCertSeq + 1,
       }));
 
-      return { ok: true, tvet, certificate, certCode };
+      return { ok: true, badge, ipfsCid: badge.ipfsCid };
     },
-    [state.builders, state.nextCertSeq, state.nextTokenId, updateState]
+    [state.builders, state.nextTokenId, updateState]
+  );
+
+  const revokeAssignedBadge = useCallback(
+    (recipientHandle: string, badgeId: string) => {
+      const targetHandle = normalizeHandle(recipientHandle);
+      const recipient = state.builders.find((b) => b.handle.toLowerCase() === targetHandle);
+      if (!recipient) return { ok: false, error: "Builder not found." };
+
+      updateState((prev) => ({
+        ...prev,
+        builders: prev.builders.map((b) =>
+          b.handle.toLowerCase() === targetHandle
+            ? {
+                ...b,
+                assignedBadges: (b.assignedBadges ?? []).filter((ab) => ab.badgeId !== badgeId),
+                updatedAt: new Date().toISOString(),
+              }
+            : b
+        ),
+      }));
+      return { ok: true };
+    },
+    [state.builders, updateState]
+  );
+
+  const reviewVerificationClaim = useCallback(
+    async (input: ReviewClaimInput) => {
+      const target = state.verificationClaims.find((c) => c.id === input.claimId);
+      if (!target) {
+        return { ok: false, error: "Verification claim not found." };
+      }
+      if (target.status !== "pending") {
+        return { ok: false, error: "This claim has already been reviewed." };
+      }
+
+      const now = new Date().toISOString();
+      const reviewedBy = input.reviewerName?.trim() || "TEIZA Admin";
+      const updatedClaim: VerificationClaim = {
+        ...target,
+        status: input.decision,
+        reviewedAt: now,
+        reviewedBy,
+        reviewNote: input.reviewNote?.trim() || undefined,
+      };
+
+      if (input.decision === "rejected") {
+        updateState((prev) => ({
+          ...prev,
+          verificationClaims: prev.verificationClaims.map((c) =>
+            c.id === target.id ? updatedClaim : c
+          ),
+        }));
+        return { ok: true, claim: updatedClaim };
+      }
+
+      // Approved flow by claim kind
+      const addrLower = target.builderAddress.toLowerCase();
+      const recipient = state.builders.find((b) => b.address.toLowerCase() === addrLower);
+      if (!recipient) {
+        return { ok: false, error: "Builder profile no longer exists." };
+      }
+
+      if (target.kind === "tvet" && target.tvetPayload) {
+        const tp = target.tvetPayload;
+        const seq = String(state.nextCertSeq).padStart(3, "0");
+        const certCode = `SX-CERT-2026-${seq}`;
+        const tokenId = state.nextTokenId;
+        const commitmentHash =
+          target.commitmentHash ||
+          keccak256(toHex(`${recipient.did}|TVET|${tp.level}|${tp.nossCode}|${tp.authority}|${now}`));
+        const title = `TVET ${tp.level} · ${tp.field}`;
+        const issuerName = `${tp.authority} · ${tp.institution}`;
+        const description = `${tp.level} credential in ${tp.field} under NOSS ${tp.nossCode} issued by ${tp.institution} (${tp.authority}). Verified by ${reviewedBy} — 0 bytes PII on-chain.`;
+
+        const pinned = await pinJson(
+          {
+            "@context": ["https://www.w3.org/2018/credentials/v1"],
+            type: ["VerifiableCredential", "MalaysiaTVETCredential"],
+            certCode,
+            tokenId,
+            title,
+            level: tp.level,
+            nossCode: tp.nossCode,
+            field: tp.field,
+            institution: tp.institution,
+            authority: tp.authority,
+            verified: true,
+            verifiedBy: reviewedBy,
+            commitmentHash,
+            credentialSubject: { id: recipient.did, handle: `${recipient.handle}.teiza` },
+            issuanceDate: now,
+          },
+          `${certCode}-tvet.json`
+        );
+
+        let txHash: string | undefined;
+        if (pinned.uri && input.provider) {
+          try {
+            const res = await writeIssueCertificate({
+              provider: input.provider,
+              account: recipient.address,
+              recipient: recipient.address,
+              title,
+              issuerOrg: issuerName,
+              metadataUri: pinned.uri,
+              proofHash: commitmentHash as `0x${string}`,
+            });
+            txHash = res.txHash;
+          } catch {
+            // keep IPFS pin
+          }
+        }
+
+        const verifiedTvet: TvetCredential = {
+          level: tp.level,
+          nossCode: tp.nossCode,
+          field: tp.field,
+          institution: tp.institution,
+          authority: tp.authority,
+          commitmentHash,
+          verified: true,
+          certCode,
+          verifiedAt: now,
+        };
+
+        const certificate: Certificate = {
+          id: `cert-${tokenId}`,
+          certCode,
+          tokenId,
+          title,
+          category: "TVET",
+          recipientHandle: recipient.handle,
+          recipientName: recipient.displayName,
+          recipientDid: recipient.did,
+          recipientAddress: recipient.address,
+          issuerName,
+          issuerVerified: true,
+          description,
+          ipfsCid: pinned.cid || "bafkreitvetverified",
+          proofHash: commitmentHash,
+          txHash,
+          issuedAt: now,
+        };
+
+        const cred: SoulboundCredential = {
+          id: `cred-${tokenId}`,
+          tokenId,
+          kind: "certificate",
+          title,
+          issuer: issuerName,
+          refId: certCode,
+          awardAmount: 0,
+          assetSymbol: "CERT",
+          proofHash: commitmentHash,
+          issuedAt: now,
+          locked: true,
+        };
+
+        updateState((prev) => ({
+          ...prev,
+          builders: prev.builders.map((b) =>
+            b.address.toLowerCase() === addrLower
+              ? {
+                  ...b,
+                  tvet: verifiedTvet,
+                  tier: b.tier < 1 ? 1 : b.tier,
+                  credentialCommitment: b.credentialCommitment || commitmentHash,
+                  issuerLabel: b.issuerLabel || issuerName,
+                  certificates: [certificate, ...b.certificates],
+                  credentials: [cred, ...b.credentials],
+                  updatedAt: now,
+                }
+              : b
+          ),
+          verificationClaims: prev.verificationClaims.map((c) =>
+            c.id === target.id ? updatedClaim : c
+          ),
+          nextTokenId: tokenId + 1,
+          nextCertSeq: prev.nextCertSeq + 1,
+        }));
+        return { ok: true, claim: updatedClaim };
+      }
+
+      if (target.kind === "ssdid_tier" && target.tierPayload) {
+        const { requestedTier, issuerLabel } = target.tierPayload;
+        const tokenId = state.nextTokenId;
+        const commitment =
+          target.commitmentHash ||
+          keccak256(toHex(`${recipient.did}|TIER-${requestedTier}|${issuerLabel}|${now}`));
+
+        const cred: SoulboundCredential = {
+          id: `cred-${tokenId}`,
+          tokenId,
+          kind: "verification",
+          title: `Tier ${requestedTier} · ${issuerLabel}`,
+          issuer: issuerLabel,
+          refId: `ssdid-v${requestedTier}`,
+          awardAmount: 0,
+          assetSymbol: "SSDID",
+          proofHash: commitment,
+          issuedAt: now,
+          locked: true,
+        };
+
+        updateState((prev) => ({
+          ...prev,
+          builders: prev.builders.map((b) =>
+            b.address.toLowerCase() === addrLower
+              ? {
+                  ...b,
+                  tier: requestedTier > b.tier ? requestedTier : b.tier,
+                  credentialCommitment: commitment,
+                  issuerLabel,
+                  credentials: [cred, ...b.credentials],
+                  updatedAt: now,
+                }
+              : b
+          ),
+          verificationClaims: prev.verificationClaims.map((c) =>
+            c.id === target.id ? updatedClaim : c
+          ),
+          nextTokenId: tokenId + 1,
+        }));
+        return { ok: true, claim: updatedClaim };
+      }
+
+      if (target.kind === "badge_claim" && target.badgePayload) {
+        const assignRes = await assignBadgeManually({
+          recipientHandle: recipient.handle,
+          badgeId: target.badgePayload.badgeId,
+          assignedBy: reviewedBy,
+          citation: input.reviewNote?.trim() || target.summary,
+          proofUrl: target.proofUrl,
+          provider: input.provider,
+        });
+        if (!assignRes.ok) {
+          return { ok: false, error: assignRes.error || "Could not assign badge." };
+        }
+        updateState((prev) => ({
+          ...prev,
+          verificationClaims: prev.verificationClaims.map((c) =>
+            c.id === target.id ? updatedClaim : c
+          ),
+        }));
+        return { ok: true, claim: updatedClaim };
+      }
+
+      return { ok: false, error: "Unsupported claim type." };
+    },
+    [assignBadgeManually, state.builders, state.nextCertSeq, state.nextTokenId, state.verificationClaims, updateState]
   );
 
   const submitHireRequest = useCallback(
@@ -1575,6 +2046,7 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
       opportunities: state.opportunities,
       receipts: state.receipts,
       hireRequests: state.hireRequests,
+      verificationClaims: state.verificationClaims,
       learnProgress: state.learnProgress,
       hydrated,
       markLessonComplete,
@@ -1591,6 +2063,11 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
       addEndorsement,
       issueCertificate,
       attachTvetCredential,
+      submitTierVerificationClaim,
+      submitBadgeClaim,
+      reviewVerificationClaim,
+      assignBadgeManually,
+      revokeAssignedBadge,
       submitHireRequest,
       attestBuilderTier,
       createOpportunity,
@@ -1616,6 +2093,11 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
       addEndorsement,
       issueCertificate,
       attachTvetCredential,
+      submitTierVerificationClaim,
+      submitBadgeClaim,
+      reviewVerificationClaim,
+      assignBadgeManually,
+      revokeAssignedBadge,
       submitHireRequest,
       attestBuilderTier,
       createOpportunity,

@@ -46,13 +46,14 @@ const ISSUER_OPTIONS = [
 ];
 
 export function PassportTab({ onToast }: PassportTabProps) {
-  const { address, account, openModal, getProvider } = useWallet();
+  const { address, email, account, openModal, getProvider } = useWallet();
   const {
+    verificationClaims,
     getProfileByAddress,
     registerOrUpdateProfile,
     updateAvatar,
-    attestBuilderTier,
     attachTvetCredential,
+    submitTierVerificationClaim,
   } = useSphereStore();
 
   const profile = getProfileByAddress(address);
@@ -65,6 +66,9 @@ export function PassportTab({ onToast }: PassportTabProps) {
   const [location, setLocation] = useState("");
   const [skillsText, setSkillsText] = useState("Solidity, Foundry, TypeScript");
   const [github, setGithub] = useState("");
+  const [xHandle, setXHandle] = useState("");
+  const [website, setWebsite] = useState("");
+  const [hourlyRate, setHourlyRate] = useState("");
   const [saving, setSaving] = useState(false);
   const [uploadingPfp, setUploadingPfp] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -77,7 +81,8 @@ export function PassportTab({ onToast }: PassportTabProps) {
   const [tvetField, setTvetField] = useState("");
   const [tvetInstitution, setTvetInstitution] = useState("");
   const [tvetSerial, setTvetSerial] = useState("");
-  const [tvetIssuerVerified, setTvetIssuerVerified] = useState(true);
+  const [tvetProofUrl, setTvetProofUrl] = useState("");
+  const [tierProofUrl, setTierProofUrl] = useState("");
   const [savingTvet, setSavingTvet] = useState(false);
 
   useEffect(() => {
@@ -89,6 +94,20 @@ export function PassportTab({ onToast }: PassportTabProps) {
       setLocation(profile.location);
       setSkillsText(profile.skills.join(", "));
       setGithub(profile.github ?? "");
+      setXHandle(profile.xHandle ?? "");
+      setWebsite(profile.website ?? "");
+      setHourlyRate(profile.hourlyRateUsd ? String(profile.hourlyRateUsd) : "");
+    } else {
+      setHandle("");
+      setDisplayName("");
+      setCategory("Engineer");
+      setBio("");
+      setLocation("");
+      setSkillsText("Solidity, Foundry, TypeScript");
+      setGithub("");
+      setXHandle("");
+      setWebsite("");
+      setHourlyRate("");
     }
   }, [profile]);
 
@@ -104,13 +123,12 @@ export function PassportTab({ onToast }: PassportTabProps) {
           <span className="font-medium text-fg">amira.teiza</span>) to explore W3C DID credentials
           and Soulbound Proof-of-Work badges.
         </p>
-        <button
-          type="button"
-          onClick={openModal}
+        <Link
+          href="/signin?next=%2Fapp%3Ftab%3Dpassport"
           className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-cta px-6 py-3 text-xs font-medium text-ctaFg transition hover:bg-ctaHover"
         >
-          Connect or Preview Wallet
-        </button>
+          Sign In or Connect Wallet
+        </Link>
       </div>
     );
   }
@@ -118,6 +136,11 @@ export function PassportTab({ onToast }: PassportTabProps) {
   async function handlePfpUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file || !address) return;
+    if (!profile) {
+      onToast("Claim your .teiza handle first before uploading a PFP.", "info");
+      if (pfpRef.current) pfpRef.current.value = "";
+      return;
+    }
     setUploadingPfp(true);
     try {
       const fd = new FormData();
@@ -144,6 +167,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
     if (!address) return;
     setSaving(true);
     try {
+      const parsedRate = hourlyRate.trim() ? Number(hourlyRate) : undefined;
       const res = await registerOrUpdateProfile({
         address,
         handle,
@@ -156,6 +180,12 @@ export function PassportTab({ onToast }: PassportTabProps) {
           .map((s) => s.trim())
           .filter(Boolean),
         github,
+        xHandle,
+        website,
+        hourlyRateUsd:
+          parsedRate !== undefined && Number.isFinite(parsedRate) && parsedRate > 0
+            ? parsedRate
+            : undefined,
         provider: getProvider(),
       });
       if (!res.ok) {
@@ -171,14 +201,20 @@ export function PassportTab({ onToast }: PassportTabProps) {
     }
   }
 
-  function handleAttest(tier: ComplianceTier, issuer: string) {
+  function handleRequestTier(tier: ComplianceTier, issuer: string) {
     if (!address) return;
-    const res = attestBuilderTier(address, tier, issuer, undefined, getProvider());
+    const res = submitTierVerificationClaim({
+      address,
+      requestedTier: tier,
+      issuerLabel: issuer,
+      proofUrl: tierProofUrl || undefined,
+    });
     if (!res.ok) {
-      onToast(res.error || "Attestation failed", "danger");
+      onToast(res.error || "Could not submit verification request", "danger");
       return;
     }
-    onToast(`Tier ${tier} attested by ${issuer} · Zero PII on-chain`, "success");
+    setTierProofUrl("");
+    onToast(`Tier ${tier} request submitted for admin approval (0 bytes PII on-chain)`, "success");
   }
 
   function exportVerifiablePresentation() {
@@ -230,19 +266,20 @@ export function PassportTab({ onToast }: PassportTabProps) {
         institution: tvetInstitution,
         authority: tvetAuthority,
         serialNumber: tvetSerial,
-        verifiedByIssuer: tvetIssuerVerified,
+        proofUrl: tvetProofUrl || undefined,
         provider: getProvider(),
       });
       if (!res.ok) {
-        onToast(res.error || "Could not attach TVET credential", "danger");
+        onToast(res.error || "Could not submit TVET credential", "danger");
         return;
       }
       onToast(
-        `TVET ${tvetLevel} badge pinned to IPFS (${res.certCode}) · 0 bytes PII on-chain`,
+        `TVET ${tvetLevel} submitted for admin verification · 0 bytes PII on-chain`,
         "success"
       );
       setShowTvetForm(false);
       setTvetSerial("");
+      setTvetProofUrl("");
     } finally {
       setSavingTvet(false);
     }
@@ -260,22 +297,26 @@ export function PassportTab({ onToast }: PassportTabProps) {
               size="xl"
               tier={profile?.tier}
             />
-            <input
-              ref={pfpRef}
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
-              onChange={handlePfpUpload}
-              className="hidden"
-            />
-            <button
-              type="button"
-              disabled={uploadingPfp}
-              onClick={() => pfpRef.current?.click()}
-              title="Upload PFP to IPFS"
-              className="absolute -bottom-1 -left-1 flex h-8 w-8 items-center justify-center rounded-xl bg-cta text-ctaFg shadow-lg transition hover:bg-ctaHover disabled:opacity-50"
-            >
-              <Camera className="h-3.5 w-3.5" />
-            </button>
+            {profile && (
+              <>
+                <input
+                  ref={pfpRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  onChange={handlePfpUpload}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={uploadingPfp}
+                  onClick={() => pfpRef.current?.click()}
+                  title="Upload PFP to IPFS"
+                  className="absolute -bottom-1 -left-1 flex h-8 w-8 items-center justify-center rounded-xl bg-cta text-ctaFg shadow-lg transition hover:bg-ctaHover disabled:opacity-50"
+                >
+                  <Camera className="h-3.5 w-3.5" />
+                </button>
+              </>
+            )}
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -298,6 +339,7 @@ export function PassportTab({ onToast }: PassportTabProps) {
             </h1>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-fgMuted">
               <span>{shortAddr(address)}</span>
+              {email && <span>{email}</span>}
               {profile?.ipfsCid && (
                 <span className="inline-flex items-center gap-1 text-success">
                   <Database className="h-3 w-3" />
@@ -411,7 +453,48 @@ export function PassportTab({ onToast }: PassportTabProps) {
                   className="w-full rounded-xl bg-inset px-3.5 py-2.5 text-xs text-fg outline-none placeholder:text-fgMuted"
                 />
               </div>
-              <div className="sm:col-span-2">
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-fgSecondary">
+                  X / Twitter
+                </label>
+                <div className="flex items-center rounded-xl bg-inset px-3">
+                  <span className="font-mono text-[11px] text-fgMuted">@</span>
+                  <input
+                    type="text"
+                    placeholder="yourhandle"
+                    value={xHandle}
+                    onChange={(e) => setXHandle(e.target.value)}
+                    className="w-full bg-transparent py-2.5 pl-1 text-xs text-fg outline-none placeholder:text-fgMuted"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-fgSecondary">
+                  Website
+                </label>
+                <input
+                  type="url"
+                  placeholder="https://yoursite.xyz"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                  className="w-full rounded-xl bg-inset px-3.5 py-2.5 text-xs text-fg outline-none placeholder:text-fgMuted"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-fgSecondary">
+                  Hourly Rate (USD/hr, optional)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step={5}
+                  placeholder="e.g. 90"
+                  value={hourlyRate}
+                  onChange={(e) => setHourlyRate(e.target.value)}
+                  className="w-full rounded-xl bg-inset px-3.5 py-2.5 text-xs text-fg outline-none placeholder:text-fgMuted"
+                />
+              </div>
+              <div>
                 <label className="mb-1 block text-[11px] font-medium text-fgSecondary">
                   Builder Category
                 </label>
@@ -533,33 +616,58 @@ export function PassportTab({ onToast }: PassportTabProps) {
             )}
 
             <div className="mt-4 space-y-2">
+              <input
+                type="url"
+                placeholder="Optional evidence URL (GitHub, Org link, attestation ref)"
+                value={tierProofUrl}
+                onChange={(e) => setTierProofUrl(e.target.value)}
+                className="w-full rounded-xl bg-inset px-3.5 py-2.5 text-xs text-fg outline-none placeholder:text-fgMuted"
+              />
               {ISSUER_OPTIONS.map((opt) => {
                 const achieved = Boolean(profile && profile.tier >= opt.tier);
+                const pendingReq = verificationClaims.find(
+                  (c) =>
+                    c.status === "pending" &&
+                    c.kind === "ssdid_tier" &&
+                    c.builderAddress.toLowerCase() === address.toLowerCase() &&
+                    c.tierPayload?.requestedTier === opt.tier
+                );
                 return (
                   <button
                     key={opt.issuer}
                     type="button"
-                    disabled={!profile || achieved}
-                    onClick={() => handleAttest(opt.tier, opt.issuer)}
+                    disabled={!profile || achieved || Boolean(pendingReq)}
+                    onClick={() => handleRequestTier(opt.tier, opt.issuer)}
                     className={`flex w-full items-center justify-between gap-2 rounded-xl px-4 py-3 text-left text-xs font-medium transition ${
                       achieved
                         ? "bg-inset text-success"
-                        : !profile
-                          ? "cursor-not-allowed bg-inset text-fgMuted opacity-60"
+                        : !profile || pendingReq
+                          ? "cursor-not-allowed bg-inset text-fgMuted opacity-75"
                           : "bg-inset text-fg hover:bg-elevated"
                     }`}
                   >
                     <span>{opt.label}</span>
                     {achieved ? (
                       <Check className="h-4 w-4 shrink-0 text-success" />
+                    ) : pendingReq ? (
+                      <span className="shrink-0 rounded-md bg-surface px-2 py-0.5 font-mono text-[9px] text-fgSecondary">
+                        Pending
+                      </span>
                     ) : (
-                      <span className="rounded-md bg-surface px-2 py-0.5 font-mono text-[9px] text-fgSecondary">
-                        Attest
+                      <span className="shrink-0 rounded-md bg-surface px-2 py-0.5 font-mono text-[9px] text-fgSecondary">
+                        Request
                       </span>
                     )}
                   </button>
                 );
               })}
+              <p className="px-1 text-[10px] text-fgMuted">
+                All tier upgrades are reviewed by an authorized issuer in the{" "}
+                <Link href="/app?tab=sponsor" className="text-fg underline">
+                  Admin Verification Queue
+                </Link>
+                .
+              </p>
             </div>
           </div>
 
@@ -663,15 +771,18 @@ export function PassportTab({ onToast }: PassportTabProps) {
                   onChange={(e) => setTvetSerial(e.target.value)}
                   className="w-full rounded-xl bg-inset px-3.5 py-2.5 font-mono text-xs text-fg outline-none placeholder:text-fgMuted"
                 />
-                <label className="flex cursor-pointer items-center gap-2 px-1 text-[11px] text-fgSecondary">
-                  <input
-                    type="checkbox"
-                    checked={tvetIssuerVerified}
-                    onChange={(e) => setTvetIssuerVerified(e.target.checked)}
-                    className="rounded"
-                  />
-                  <span>Pilot JPK / MyDAC Verified (auto-qualifies Tier 1 SSDID)</span>
-                </label>
+                <input
+                  type="url"
+                  placeholder="Verification / MySPIKE reference URL (optional)"
+                  value={tvetProofUrl}
+                  onChange={(e) => setTvetProofUrl(e.target.value)}
+                  className="w-full rounded-xl bg-inset px-3.5 py-2.5 text-xs text-fg outline-none placeholder:text-fgMuted"
+                />
+                <p className="px-1 text-[10px] leading-relaxed text-fgMuted">
+                  Self-claims start as <span className="text-fg">Pending Admin Verification</span>.
+                  Once approved by a JPK / MyDAC / SphereX reviewer, your badge, certificate, and
+                  Reputation Score bonus unlock automatically.
+                </p>
                 <button
                   type="button"
                   disabled={!profile || savingTvet}
@@ -680,14 +791,70 @@ export function PassportTab({ onToast }: PassportTabProps) {
                 >
                   <GraduationCap className="h-3.5 w-3.5" />
                   {savingTvet
-                    ? "Pinning TVET Badge…"
+                    ? "Submitting Claim…"
                     : profile
-                      ? "Mint TVET Profile Badge"
+                      ? "Submit TVET for Verification"
                       : "Claim .teiza Handle First"}
                 </button>
               </div>
             )}
           </div>
+
+          {(() => {
+            const myClaims = verificationClaims.filter(
+              (c) => c.builderAddress.toLowerCase() === address.toLowerCase()
+            );
+            if (myClaims.length === 0) return null;
+            return (
+              <div className="rounded-3xl bg-surface p-6">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-base font-semibold text-fg">My Verification Requests</h2>
+                  <Link
+                    href="/app?tab=sponsor"
+                    className="font-mono text-[10px] text-fgMuted underline hover:text-fg"
+                  >
+                    Admin Queue →
+                  </Link>
+                </div>
+                <div className="mt-3.5 space-y-2">
+                  {myClaims.map((c) => (
+                    <div key={c.id} className="rounded-2xl bg-inset p-3.5 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-medium text-fg">{c.title}</span>
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-[9px] font-medium uppercase ${
+                            c.status === "approved"
+                              ? "text-success"
+                              : c.status === "rejected"
+                                ? "text-danger"
+                                : "bg-surface text-fgSecondary"
+                          }`}
+                          style={
+                            c.status === "approved"
+                              ? { backgroundColor: "var(--success-bg)" }
+                              : c.status === "rejected"
+                                ? { backgroundColor: "var(--danger-bg)" }
+                                : undefined
+                          }
+                        >
+                          {c.status}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] text-fgMuted">
+                        Submitted {new Date(c.submittedAt).toLocaleDateString()}
+                        {c.reviewedBy ? ` · Reviewed by ${c.reviewedBy}` : ""}
+                      </p>
+                      {c.reviewNote && (
+                        <p className="mt-1.5 rounded-lg bg-surface px-2.5 py-1.5 text-[11px] text-fgSecondary">
+                          Note: {c.reviewNote}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
 
           <div className="rounded-3xl bg-surface p-6">
             <h2 className="text-base font-semibold text-fg">On-Chain Proof of Ship</h2>

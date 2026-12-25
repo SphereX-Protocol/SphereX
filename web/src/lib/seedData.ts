@@ -1,4 +1,4 @@
-import type { AuditReceipt, BuilderProfile, Opportunity } from "./types";
+import type { AuditReceipt, BuilderProfile, Opportunity, VerificationClaim } from "./types";
 
 const NOW = Date.now();
 const DAY = 24 * 60 * 60 * 1000;
@@ -224,6 +224,19 @@ export const SEED_BUILDERS: BuilderProfile[] = [
         shippedAt: isoDaysAgo(42),
       },
     ],
+    assignedBadges: [
+      {
+        id: "ab-amira-core",
+        badgeId: "badge-core",
+        code: "CORE",
+        title: "TEIZA Core Contributor",
+        tier: "sovereign",
+        assignedBy: "TEIZA Foundation",
+        citation: "Authored MYRC zero-yield Ju'alah escrow and Sukuk DvP reference contracts.",
+        tokenId: 181,
+        assignedAt: isoDaysAgo(26),
+      },
+    ],
     earningsHistory: [
       { timestamp: tsDaysAgo(150), value: 2_200 },
       { timestamp: tsDaysAgo(120), value: 5_800 },
@@ -352,6 +365,19 @@ export const SEED_BUILDERS: BuilderProfile[] = [
         ipfsCid: "bafkreididteiza8x4w9v7q3k8p2n6m5j4h3g2f1d0c9b8a7e6f5d4c3b",
         verifiedOnTeiza: true,
         shippedAt: isoDaysAgo(14),
+      },
+    ],
+    assignedBadges: [
+      {
+        id: "ab-farrukh-amb",
+        badgeId: "badge-ambassador",
+        code: "AMBASSADOR",
+        title: "Corridor Ambassador",
+        tier: "gold",
+        assignedBy: "IT Park Dushanbe",
+        citation: "Lead organizer for Tajikistan ↔ Malaysia sovereign builder workshops.",
+        tokenId: 184,
+        assignedAt: isoDaysAgo(20),
       },
     ],
     earningsHistory: [
@@ -511,6 +537,19 @@ export const SEED_BUILDERS: BuilderProfile[] = [
         shippedAt: isoDaysAgo(21),
       },
     ],
+    assignedBadges: [
+      {
+        id: "ab-hakim-judge",
+        badgeId: "badge-judge",
+        code: "JUDGE",
+        title: "Hackathon Judge",
+        tier: "gold",
+        assignedBy: "TEIZA Foundation",
+        citation: "Lead security & Foundry invariant reviewer for ASEAN Buildathon 2026.",
+        tokenId: 182,
+        assignedAt: isoDaysAgo(35),
+      },
+    ],
     earningsHistory: [
       { timestamp: tsDaysAgo(160), value: 4_000 },
       { timestamp: tsDaysAgo(120), value: 11_000 },
@@ -633,6 +672,19 @@ export const SEED_BUILDERS: BuilderProfile[] = [
         ipfsCid: "bafkreisovraui8x4w9v7q3k8p2n6m5j4h3g2f1d0c9b8a7e6f5d4c3b2",
         verifiedOnTeiza: false,
         shippedAt: isoDaysAgo(9),
+      },
+    ],
+    assignedBadges: [
+      {
+        id: "ab-nurul-mydac",
+        badgeId: "badge-mydac",
+        code: "MYDAC",
+        title: "MyDAC Corridor Partner",
+        tier: "sovereign",
+        assignedBy: "MyDAC / TEIZA Consortium",
+        citation: "Designed sovereign identity UI standards for MyDAC pilot corridor teams.",
+        tokenId: 183,
+        assignedAt: isoDaysAgo(15),
       },
     ],
     earningsHistory: [
@@ -1522,5 +1574,45 @@ export const SEED_RECEIPTS: AuditReceipt[] = [
     proofHash: "0x3f6a9b2c5d8e1f4a7b0c3d6e9f2a5b8c1d4e7f0a3b6c9d2e5f8a1b4c7d0e3f6a",
     txHash: "0x4d7e0f3a6b9c2d5e8f1a4b7c0d3e6f9a2b5c8d1e4f7a0b3c6d9e2f5a8b1c4d7e",
     timestamp: isoDaysAgo(21),
+  },
+];
+
+export const SEED_VERIFICATION_CLAIMS: VerificationClaim[] = [
+  {
+    id: "claim-tvet-farrukh",
+    kind: "tvet",
+    status: "pending",
+    builderAddress: "0x48E2B91C67A0D3F5219e8B4C7D0a2F3E91827364",
+    builderHandle: "farrukh",
+    builderName: "Farrukh Karimov",
+    title: "TVET SKM 3 · Computer Systems Operation",
+    summary: "Self-claimed Malaysian TVET credential under NOSS IT-020-3:2013 via ILP Kuala Lumpur (JPK). Awaiting JPK / MyDAC admin approval.",
+    proofUrl: "https://www.dsd.gov.my/index.php/en/myspike",
+    commitmentHash: "0x7c3e9a1f2b4d6e8f0a1c3e5b7d9f2a4c6e8b0d2f4a6c8e0b2d4f6a8c0e2b4d6f",
+    tvetPayload: {
+      level: "SKM 3",
+      nossCode: "IT-020-3:2013",
+      field: "Computer Systems Operation",
+      institution: "ILP Kuala Lumpur",
+      authority: "JPK",
+    },
+    submittedAt: isoDaysAgo(1),
+  },
+  {
+    id: "claim-badge-amira-mentor",
+    kind: "badge_claim",
+    status: "pending",
+    builderAddress: "0x71C9F3A2D418B0E6F2014c9A5B72E8d1F492A301",
+    builderHandle: "amira",
+    builderName: "Amira Rahman",
+    title: "Claim Badge · Builder Mentor",
+    summary: "Mentored 14 teams during the TEIZA Solidity Cohort I & SphereX Learn weekend office hours.",
+    proofUrl: "https://github.com/amirarahman-dev/teiza-murabahah-corridor",
+    badgePayload: {
+      badgeId: "badge-mentor",
+      badgeCode: "MENTOR",
+      badgeTitle: "Builder Mentor",
+    },
+    submittedAt: isoDaysAgo(0.5),
   },
 ];

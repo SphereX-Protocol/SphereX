@@ -161,17 +161,76 @@ export interface LearnTrackProgress {
   completedAt?: string;
 }
 
+export type BadgeTier = "bronze" | "silver" | "gold" | "sovereign";
+
 export interface Achievement {
   id: string;
   code: string;
   title: string;
   description: string;
-  tier: "bronze" | "silver" | "gold" | "sovereign";
+  criteria?: string;
+  tier: BadgeTier;
+  category?: "milestone" | "special";
+  source?: "auto" | "admin" | "verified_claim";
+  assignedBy?: string;
+  citation?: string;
+  claimable?: boolean;
+  pendingClaim?: boolean;
   unlocked: boolean;
   progress: number;
   target: number;
   unlockedAt?: string;
   tokenId?: number;
+}
+
+export interface AssignedBadge {
+  id: string;
+  badgeId: string;
+  code: string;
+  title: string;
+  tier: BadgeTier;
+  assignedBy: string;
+  citation?: string;
+  proofUrl?: string;
+  ipfsCid?: string;
+  tokenId?: number;
+  assignedAt: string;
+}
+
+export type VerificationClaimKind = "tvet" | "ssdid_tier" | "badge_claim";
+export type VerificationClaimStatus = "pending" | "approved" | "rejected";
+
+export interface VerificationClaim {
+  id: string;
+  kind: VerificationClaimKind;
+  status: VerificationClaimStatus;
+  builderAddress: string;
+  builderHandle: string;
+  builderName: string;
+  title: string;
+  summary: string;
+  proofUrl?: string;
+  commitmentHash?: string;
+  tvetPayload?: {
+    level: TvetLevel;
+    nossCode: string;
+    field: string;
+    institution: string;
+    authority: TvetAuthority;
+  };
+  tierPayload?: {
+    requestedTier: ComplianceTier;
+    issuerLabel: string;
+  };
+  badgePayload?: {
+    badgeId: string;
+    badgeCode: string;
+    badgeTitle: string;
+  };
+  submittedAt: string;
+  reviewedAt?: string;
+  reviewedBy?: string;
+  reviewNote?: string;
 }
 
 export interface ExperienceItem {
@@ -269,6 +328,7 @@ export interface BuilderProfile {
   contractsDeployed: ContractProof[];
   credentials: SoulboundCredential[];
   certificates: Certificate[];
+  assignedBadges?: AssignedBadge[];
   experience: ExperienceItem[];
   endorsements: Endorsement[];
   activityWeeks: number[]; // 112-day intensity 0..4

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import {
   Check,
@@ -8,6 +9,7 @@ import {
   Eye,
   KeyRound,
   LogOut,
+  Mail,
   RefreshCw,
   ShieldCheck,
   Wallet,
@@ -20,6 +22,8 @@ import { useWallet } from "./WalletContext";
 
 const DEMO_PROFILES = [
   { label: "amira.teiza", sub: "Tier 2 SOVRA · Solidity", address: "0x71C9F3A2D418B0E6F2014c9A5B72E8d1F492A301" },
+  { label: "nurul.teiza", sub: "TVET DKM (L4) · Designer", address: "0xD924E7a1B5c3F80261d4E9b7A3c5F1e8D2b4A680" },
+  { label: "hakim.teiza", sub: "TVET DLKM (L5) · Security", address: "0xB301C82F4D9e7A6150b4C92E8f1D3a5B7c9E0246" },
   { label: "farrukh.teiza", sub: "Tier 1 SSDID · IT Park TJ", address: "0x48E2B91C67A0D3F5219e8B4C7D0a2F3E91827364" },
 ];
 
@@ -27,6 +31,7 @@ export function WalletModal() {
   const {
     wallets,
     address,
+    email,
     chainId,
     walletName,
     isWatchOnly,
@@ -53,6 +58,7 @@ export function WalletModal() {
 
   const profile = getProfileByAddress(address);
   const onTeiza = chainId === TEIZA_DEVNET.chainId;
+  const isEmailAccount = Boolean(email);
 
   function copyAddress() {
     if (!address) return;
@@ -77,8 +83,10 @@ export function WalletModal() {
             </h2>
             <p className="text-[11px] text-fgMuted">
               {address
-                ? `${walletName ?? "Wallet"} · TEIZA Devnet (36854461)`
-                : "EIP-6963 browser wallets or preview a .teiza builder"}
+                ? isEmailAccount
+                  ? `${email} · Embedded TEIZA Account`
+                  : `${walletName ?? "Wallet"} · TEIZA Devnet (36854461)`
+                : "Sign in with email, browser wallet, or preview a builder"}
             </p>
           </div>
           <button
@@ -101,6 +109,18 @@ export function WalletModal() {
 
         {!address ? (
           <div className="space-y-5">
+            <Link
+              href="/signin"
+              onClick={closeModal}
+              className="flex w-full items-center justify-between rounded-2xl bg-cta px-4 py-3.5 text-sm font-medium text-ctaFg transition hover:bg-ctaHover"
+            >
+              <span className="flex items-center gap-2.5">
+                <Mail className="h-4 w-4" />
+                Sign In with Email
+              </span>
+              <span className="font-mono text-[10px] opacity-80">No Wallet Needed</span>
+            </Link>
+
             <div className="space-y-2">
               {wallets.length > 0 ? (
                 wallets.map((w) => (
@@ -124,13 +144,13 @@ export function WalletModal() {
                 <button
                   onClick={() => connectWallet()}
                   disabled={busy === "connect"}
-                  className="flex w-full items-center justify-between rounded-2xl bg-cta px-4 py-3.5 text-sm font-medium text-ctaFg transition hover:bg-ctaHover disabled:opacity-50"
+                  className="flex w-full items-center justify-between rounded-2xl bg-inset px-4 py-3.5 text-sm font-medium text-fg transition hover:bg-elevated disabled:opacity-50"
                 >
                   <span className="flex items-center gap-2.5">
-                    <Wallet className="h-4 w-4" />
+                    <Wallet className="h-4 w-4 text-fgMuted" />
                     Browser Wallet (MetaMask / Rabby)
                   </span>
-                  <span className="font-mono text-[10px] opacity-75">Connect</span>
+                  <span className="font-mono text-[10px] text-fgMuted">Connect</span>
                 </button>
               )}
             </div>
@@ -198,11 +218,21 @@ export function WalletModal() {
                   <span className="font-mono text-[10px] text-fgMuted">{shortAddr(address)}</span>
                   <span
                     className={`rounded-full px-2 py-0.5 font-mono text-[9px] font-medium uppercase tracking-wider ${
-                      isVerified ? "text-success" : "bg-elevated text-fgSecondary"
+                      isVerified || isEmailAccount ? "text-success" : "bg-elevated text-fgSecondary"
                     }`}
-                    style={isVerified ? { backgroundColor: "var(--success-bg)" } : undefined}
+                    style={
+                      isVerified || isEmailAccount
+                        ? { backgroundColor: "var(--success-bg)" }
+                        : undefined
+                    }
                   >
-                    {isWatchOnly ? "Preview" : isVerified ? "SIWE Verified" : "Connected"}
+                    {isWatchOnly
+                      ? "Preview"
+                      : isEmailAccount
+                        ? "Email Verified"
+                        : isVerified
+                          ? "SIWE Verified"
+                          : "Connected"}
                   </span>
                 </div>
               </div>
@@ -217,8 +247,12 @@ export function WalletModal() {
                   <RefreshCw className={`h-3.5 w-3.5 ${accountLoading ? "animate-spin" : ""}`} />
                 </button>
                 <button
-                  onClick={disconnect}
-                  aria-label="Disconnect wallet"
+                  onClick={() => {
+                    disconnect();
+                    closeModal();
+                  }}
+                  aria-label="Sign out"
+                  title="Sign Out"
                   className="rounded-xl bg-surface p-2 text-fgSecondary transition hover:bg-elevated hover:text-danger"
                 >
                   <LogOut className="h-3.5 w-3.5" />
@@ -226,7 +260,7 @@ export function WalletModal() {
               </div>
             </div>
 
-            {!isWatchOnly && (
+            {!isWatchOnly && !isEmailAccount && (
               <button
                 onClick={switchToTeiza}
                 disabled={busy === "network" || onTeiza}
@@ -274,22 +308,36 @@ export function WalletModal() {
               </div>
 
               <div className="flex items-center justify-between gap-2 rounded-xl bg-surface px-3.5 py-2.5 text-xs">
-                <div className="flex items-center gap-2">
-                  <KeyRound className={`h-3.5 w-3.5 ${isVerified ? "text-success" : "text-fgMuted"}`} />
-                  <span className="text-fg">Wallet Sign-In (SIWE)</span>
-                </div>
-                {isVerified ? (
-                  <span className="font-mono text-[10px] font-medium text-success">Verified</span>
-                ) : !isWatchOnly ? (
-                  <button
-                    onClick={verifySession}
-                    disabled={busy === "siwe"}
-                    className="rounded-lg bg-cta px-2.5 py-1 text-[10px] font-medium text-ctaFg transition hover:bg-ctaHover disabled:opacity-50"
-                  >
-                    {busy === "siwe" ? "Signing…" : "Sign In"}
-                  </button>
+                {isEmailAccount ? (
+                  <>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <Mail className="h-3.5 w-3.5 shrink-0 text-success" />
+                      <span className="truncate text-fg">Email Sign-In ({email})</span>
+                    </div>
+                    <span className="shrink-0 font-mono text-[10px] font-medium text-success">
+                      Verified
+                    </span>
+                  </>
                 ) : (
-                  <span className="font-mono text-[10px] text-fgMuted">Preview</span>
+                  <>
+                    <div className="flex items-center gap-2">
+                      <KeyRound className={`h-3.5 w-3.5 ${isVerified ? "text-success" : "text-fgMuted"}`} />
+                      <span className="text-fg">Wallet Sign-In (SIWE)</span>
+                    </div>
+                    {isVerified ? (
+                      <span className="font-mono text-[10px] font-medium text-success">Verified</span>
+                    ) : !isWatchOnly ? (
+                      <button
+                        onClick={verifySession}
+                        disabled={busy === "siwe"}
+                        className="rounded-lg bg-cta px-2.5 py-1 text-[10px] font-medium text-ctaFg transition hover:bg-ctaHover disabled:opacity-50"
+                      >
+                        {busy === "siwe" ? "Signing…" : "Sign In"}
+                      </button>
+                    ) : (
+                      <span className="font-mono text-[10px] text-fgMuted">Preview</span>
+                    )}
+                  </>
                 )}
               </div>
 

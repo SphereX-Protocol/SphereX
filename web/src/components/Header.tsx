@@ -30,16 +30,17 @@ export function Header({
   networkOk,
   blockNumber,
 }: HeaderProps) {
-  const { address, isVerified, isWatchOnly } = useWallet();
-  const { opportunities, getProfileByAddress } = useSphereStore();
+  const { address } = useWallet();
+  const { opportunities, verificationClaims, getProfileByAddress } = useSphereStore();
   const profile = getProfileByAddress(address);
   const openCount = opportunities.filter((o) => o.status === "open").length;
+  const pendingClaimsCount = verificationClaims.filter((c) => c.status === "pending").length;
 
   const navItems: Array<{ id: AppTabId; label: string; badge?: number }> = [
     { id: "earn", label: "Earn", badge: openCount },
     { id: "passport", label: "Passport" },
     { id: "builders", label: "Builders" },
-    { id: "sponsor", label: "Sponsor" },
+    { id: "sponsor", label: "Sponsor", badge: pendingClaimsCount > 0 ? pendingClaimsCount : undefined },
   ];
 
   return (
@@ -134,11 +135,6 @@ export function Header({
               <span className="hidden sm:inline">
                 {profile ? `${profile.handle}.teiza` : shortAddr(address)}
               </span>
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  isVerified ? "bg-success" : isWatchOnly ? "bg-fgMuted" : "bg-fgSecondary"
-                }`}
-              />
             </button>
           ) : (
             <Link

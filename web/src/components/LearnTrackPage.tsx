@@ -43,7 +43,7 @@ export function LearnTrackPage({
 }) {
   const track = useMemo(() => getLearnTrackBySlug(slug), [slug]);
   const { theme, toggleTheme } = useTheme();
-  const { address, isVerified, getProvider, openModal } = useWallet();
+  const { address, getProvider } = useWallet();
   const {
     learnProgress,
     getProfileByAddress,
@@ -259,21 +259,15 @@ export function LearnTrackPage({
                 <span className="hidden sm:inline">
                   {profile ? `${profile.handle}.teiza` : shortAddr(address)}
                 </span>
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    isVerified ? "bg-success" : "bg-fgSecondary"
-                  }`}
-                />
               </Link>
             ) : (
-              <button
-                type="button"
-                onClick={openModal}
+              <Link
+                href={`/signin?next=${encodeURIComponent(`/learn/${slug}`)}`}
                 className="inline-flex h-9 items-center gap-1.5 rounded-full bg-cta px-4 text-xs font-semibold text-ctaFg transition hover:bg-ctaHover"
               >
                 <Wallet className="h-3.5 w-3.5" />
-                Connect
-              </button>
+                Sign In
+              </Link>
             )}
           </div>
         </div>
@@ -934,14 +928,13 @@ export function LearnTrackPage({
                     )}
 
                     {!address ? (
-                      <button
-                        type="button"
-                        onClick={openModal}
+                      <Link
+                        href={`/signin?next=${encodeURIComponent(`/learn/${slug}?step=certificate`)}`}
                         className="inline-flex items-center gap-2 rounded-full bg-cta px-6 py-3 text-xs font-semibold text-ctaFg hover:bg-ctaHover"
                       >
                         <Wallet className="h-4 w-4" />
-                        Connect Wallet or Try Demo Profile
-                      </button>
+                        Sign In to Claim Certificate
+                      </Link>
                     ) : !profile ? (
                       <Link
                         href="/app?tab=passport"

@@ -29,7 +29,10 @@ import {
   shortCid,
   type AssetSymbol,
 } from "@/lib/types";
-import { computeReputation } from "@/lib/reputation";
+import { computeAchievements, computeReputation } from "@/lib/reputation";
+import { AchievementsModal } from "./AchievementsModal";
+import { BadgeArtwork } from "./BadgeArtwork";
+import { BadgeTooltip } from "./BadgeTooltip";
 import { BuilderAvatar } from "./BuilderAvatar";
 import { DitherBackground } from "./DitherBackground";
 import { DottedAreaChart } from "./DottedAreaChart";
@@ -41,13 +44,22 @@ import { useTheme } from "./useTheme";
 
 export function PublicProfilePage({ handle }: { handle: string }) {
   const { theme, toggleTheme } = useTheme();
-  const { getProfileByHandle } = useSphereStore();
+  const { verificationClaims, getProfileByHandle } = useSphereStore();
   const [copied, setCopied] = useState(false);
   const [hireOpen, setHireOpen] = useState(false);
+  const [achievementsOpen, setAchievementsOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const profile = getProfileByHandle(handle);
   const reputation = useMemo(() => (profile ? computeReputation(profile) : null), [profile]);
+  const achievements = useMemo(
+    () => (profile ? computeAchievements(profile, verificationClaims) : []),
+    [profile, verificationClaims]
+  );
+  const unlockedAchievements = useMemo(
+    () => achievements.filter((a) => a.unlocked),
+    [achievements]
+  );
 
   function pushToast(message: string, tone: ToastItem["tone"] = "info") {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -232,6 +244,40 @@ export function PublicProfilePage({ handle }: { handle: string }) {
                         </span>
                       </div>
                     )}
+
+                    <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                      <div className="flex items-center gap-1.5">
+                        {unlockedAchievements.slice(0, 6).map((a) => (
+                          <BadgeTooltip
+                            key={a.id}
+                            badgeCode={a.code}
+                            tier={a.tier}
+                            unlocked={a.unlocked}
+                            title={a.title}
+                            description={a.description}
+                            statusLabel={a.source === "admin" ? "Admin Verified" : "Unlocked"}
+                            statusTone="success"
+                            metaLines={a.assignedBy ? [`Issued by ${a.assignedBy}`] : [`Code: ${a.code}`]}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setAchievementsOpen(true)}
+                              aria-label={`${a.title} — View all achievements`}
+                              className="rounded-lg transition hover:scale-110 focus:outline-none"
+                            >
+                              <BadgeArtwork code={a.code} tier={a.tier} unlocked size="sm" />
+                            </button>
+                          </BadgeTooltip>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setAchievementsOpen(true)}
+                        className="inline-flex items-center gap-1 rounded-full bg-inset/90 px-3 py-1 text-[11px] font-medium text-fgSecondary transition hover:bg-elevated hover:text-fg"
+                      >
+                        View all achievements ({unlockedAchievements.length}/{achievements.length}) →
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -431,6 +477,16 @@ export function PublicProfilePage({ handle }: { handle: string }) {
         toasts={toasts}
         onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
       />
+
+      {profile && (
+        <AchievementsModal
+          open={achievementsOpen}
+          onClose={() => setAchievementsOpen(false)}
+          profile={profile}
+          isOwner={false}
+          onToast={pushToast}
+        />
+      )}
     </div>
   );
 }

@@ -40,7 +40,7 @@ export function MobileNavDrawer({
 }: MobileNavDrawerProps) {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const { address, isVerified, isWatchOnly, openModal } = useWallet();
+  const { address, email, isVerified, isWatchOnly, openModal } = useWallet();
   const { getProfileByAddress } = useSphereStore();
   const { theme, toggleTheme } = useTheme();
   const profile = getProfileByAddress(address);
@@ -125,11 +125,13 @@ export function MobileNavDrawer({
                         {profile ? `${profile.handle}.teiza` : shortAddr(address)}
                       </div>
                       <div className="mt-0.5 text-[11px] text-fgMuted">
-                        {isVerified
-                          ? "SIWE Verified · Portfolio"
-                          : isWatchOnly
-                            ? "Preview · Portfolio"
-                            : "View Portfolio"}
+                        {email
+                          ? "Email Account · Portfolio"
+                          : isVerified
+                            ? "SIWE Verified · Portfolio"
+                            : isWatchOnly
+                              ? "Preview · Portfolio"
+                              : "View Portfolio"}
                       </div>
                     </div>
                   </Link>

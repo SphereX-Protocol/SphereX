@@ -1,4 +1,10 @@
-import { TVET_LEVEL_META, type Achievement, type BuilderProfile } from "./types";
+import { BADGE_CATALOG } from "./badges";
+import {
+  TVET_LEVEL_META,
+  type Achievement,
+  type BuilderProfile,
+  type VerificationClaim,
+} from "./types";
 
 export interface ReputationBreakdown {
   earnings: number;
@@ -18,9 +24,12 @@ export interface ReputationSummary {
 
 export function computeReputation(profile: BuilderProfile): ReputationSummary {
   const earnings = Math.min(260, Math.round((profile.totalEarnedUsd / 40_000) * 260));
-  const credentials = Math.min(180, profile.credentials.length * 45);
+  const badgeBonus = Math.min(100, (profile.assignedBadges?.length ?? 0) * 30);
+  const credentials = Math.min(180, profile.credentials.length * 45 + badgeBonus);
   const projects = Math.min(160, profile.projects.length * 55 + profile.contractsDeployed.length * 25);
-  const tvetBonus = profile.tvet ? TVET_LEVEL_META[profile.tvet.level].repBonus : 0;
+  // Only verified TVET credentials earn reputation points (pending claims do not)
+  const tvetBonus =
+    profile.tvet && profile.tvet.verified ? TVET_LEVEL_META[profile.tvet.level].repBonus : 0;
   const certificates = Math.min(220, (profile.certificates?.length ?? 0) * 75 + tvetBonus);
   const endorsements = Math.min(100, (profile.endorsements?.length ?? 0) * 35);
   const tier = profile.tier === 2 ? 120 : profile.tier === 1 ? 65 : 20;
@@ -48,7 +57,10 @@ export function computeReputation(profile: BuilderProfile): ReputationSummary {
   };
 }
 
-export function computeAchievements(profile: BuilderProfile): Achievement[] {
+export function computeAchievements(
+  profile: BuilderProfile,
+  pendingClaims: VerificationClaim[] = []
+): Achievement[] {
   const hasHandle = Boolean(profile.handle);
   const contractsCount = profile.contractsDeployed.length;
   const completedCount = profile.completedCount;
@@ -61,114 +73,125 @@ export function computeAchievements(profile: BuilderProfile): Achievement[] {
   const scholarCerts = (profile.certificates ?? []).filter(
     (c) => c.category === "Bootcamp" || c.category === "Certification"
   ).length;
+  const tvetVerified = Boolean(profile.tvet?.verified);
 
-  return [
-    {
-      id: "ach-pioneer",
-      code: "GENESIS",
-      title: "Genesis .teiza Pioneer",
-      description: "Claimed a unique .teiza handle mapped to a W3C did:teiza identifier.",
-      tier: "bronze",
-      unlocked: hasHandle,
-      progress: hasHandle ? 1 : 0,
-      target: 1,
-      unlockedAt: hasHandle ? profile.updatedAt : undefined,
-    },
-    {
-      id: "ach-shipper",
-      code: "DEPLOYER",
-      title: "First Contract Shipped",
-      description: "Deployed and indexed a verified smart contract on TEIZA Devnet (36854461).",
-      tier: "bronze",
-      unlocked: contractsCount >= 1,
-      progress: Math.min(1, contractsCount),
-      target: 1,
-    },
-    {
-      id: "ach-jualah",
-      code: "JUALAH",
-      title: "Ju'alah Earner",
-      description: "Completed a bounty, hackathon, or grant with zero-yield escrow payout.",
-      tier: "silver",
-      unlocked: completedCount >= 1,
-      progress: Math.min(1, completedCount),
-      target: 1,
-    },
-    {
-      id: "ach-champion",
-      code: "CHAMPION",
-      title: "Corridor Champion",
-      description: "Earned a hackathon podium credential or verified hackathon certificate.",
-      tier: "gold",
-      unlocked: hackathonWins >= 1,
-      progress: Math.min(1, hackathonWins),
-      target: 1,
-    },
-    {
-      id: "ach-certified",
-      code: "CERTIFIED",
-      title: "Certified Builder",
-      description: "Received an issuer-signed verifiable certificate pinned to IPFS.",
-      tier: "silver",
-      unlocked: certCount >= 1,
-      progress: Math.min(1, certCount),
-      target: 1,
-    },
-    {
-      id: "ach-scholar",
-      code: "SCHOLAR",
-      title: "SphereX Scholar",
-      description: "Completed a SphereX Learn track or bootcamp and minted a Soulbound certificate.",
-      tier: "silver",
-      unlocked: scholarCerts >= 1,
-      progress: Math.min(1, scholarCerts),
-      target: 1,
-    },
-    {
-      id: "ach-tvet",
-      code: "TVET",
-      title: "TVET Certified",
-      description:
-        "Verified Malaysian TVET skills credential (SKM / DKM / DLKM under JPK, MQA, or MTUN).",
-      tier:
-        profile.tvet &&
-        (profile.tvet.level === "DKM (L4)" || profile.tvet.level === "DLKM (L5)")
-          ? "gold"
-          : "silver",
-      unlocked: Boolean(profile.tvet),
-      progress: profile.tvet ? 1 : 0,
-      target: 1,
-      unlockedAt: profile.tvet?.verifiedAt,
-    },
-    {
-      id: "ach-sovra",
-      code: "SOVRA",
-      title: "SOVRA Cleared",
-      description: "Achieved Tier 2 selective-disclosure clearance for permissioned L3 RFPs.",
-      tier: "sovereign",
-      unlocked: profile.tier >= 2,
-      progress: profile.tier,
-      target: 2,
-    },
-    {
-      id: "ach-trusted",
-      code: "VOUCHED",
-      title: "Trusted by Peers",
-      description: "Received at least 2 signed skill endorsements from builders or sponsors.",
-      tier: "silver",
-      unlocked: endorseCount >= 2,
-      progress: Math.min(2, endorseCount),
-      target: 2,
-    },
-    {
-      id: "ach-10k",
-      code: "10K-CLUB",
-      title: "10K Verified Club",
-      description: "Earned $10,000+ equivalent across MYRC, TEIZA, and USDC escrows.",
-      tier: "gold",
-      unlocked: earned >= 10_000,
-      progress: Math.min(10_000, earned),
-      target: 10_000,
-    },
-  ];
+  const addrLower = profile.address.toLowerCase();
+  const builderPending = pendingClaims.filter(
+    (c) => c.status === "pending" && c.builderAddress.toLowerCase() === addrLower
+  );
+  const assignedMap = new Map(
+    (profile.assignedBadges ?? []).map((b) => [b.badgeId, b])
+  );
+
+  const hasPendingBadgeClaim = (badgeId: string) =>
+    builderPending.some(
+      (c) => c.kind === "badge_claim" && c.badgePayload?.badgeId === badgeId
+    );
+  const hasPendingTvet =
+    (Boolean(profile.tvet) && !profile.tvet?.verified) ||
+    builderPending.some((c) => c.kind === "tvet");
+  const hasPendingSovra = builderPending.some(
+    (c) => c.kind === "ssdid_tier" && (c.tierPayload?.requestedTier ?? 0) >= 2
+  );
+
+  return BADGE_CATALOG.map((item) => {
+    const assigned = assignedMap.get(item.id);
+    let unlocked = false;
+    let progress = 0;
+    let target = 1;
+    let tier = item.tier;
+    let unlockedAt: string | undefined;
+    let source: Achievement["source"] = "auto";
+    let pendingClaim = false;
+
+    switch (item.id) {
+      case "ach-pioneer":
+        unlocked = hasHandle;
+        progress = hasHandle ? 1 : 0;
+        unlockedAt = hasHandle ? profile.updatedAt : undefined;
+        break;
+      case "ach-shipper":
+        unlocked = contractsCount >= 1;
+        progress = Math.min(1, contractsCount);
+        break;
+      case "ach-jualah":
+        unlocked = completedCount >= 1;
+        progress = Math.min(1, completedCount);
+        break;
+      case "ach-champion":
+        unlocked = hackathonWins >= 1;
+        progress = Math.min(1, hackathonWins);
+        break;
+      case "ach-certified":
+        unlocked = certCount >= 1;
+        progress = Math.min(1, certCount);
+        break;
+      case "ach-scholar":
+        unlocked = scholarCerts >= 1;
+        progress = Math.min(1, scholarCerts);
+        break;
+      case "ach-tvet":
+        tier =
+          profile.tvet &&
+          (profile.tvet.level === "DKM (L4)" || profile.tvet.level === "DLKM (L5)")
+            ? "gold"
+            : "silver";
+        unlocked = tvetVerified;
+        progress = tvetVerified ? 1 : 0;
+        source = "verified_claim";
+        unlockedAt = tvetVerified ? profile.tvet?.verifiedAt : undefined;
+        pendingClaim = !tvetVerified && hasPendingTvet;
+        break;
+      case "ach-sovra":
+        target = 2;
+        unlocked = profile.tier >= 2;
+        progress = profile.tier;
+        source = "verified_claim";
+        pendingClaim = profile.tier < 2 && hasPendingSovra;
+        break;
+      case "ach-trusted":
+        target = 2;
+        unlocked = endorseCount >= 2;
+        progress = Math.min(2, endorseCount);
+        break;
+      case "ach-10k":
+        target = 10_000;
+        unlocked = earned >= 10_000;
+        progress = Math.min(10_000, earned);
+        break;
+      default:
+        // Special ecosystem badges are granted by admin assignment or verified claim
+        source = "admin";
+        pendingClaim = !assigned && hasPendingBadgeClaim(item.id);
+        break;
+    }
+
+    if (assigned) {
+      unlocked = true;
+      progress = target;
+      source = "admin";
+      unlockedAt = assigned.assignedAt;
+      pendingClaim = false;
+    }
+
+    return {
+      id: item.id,
+      code: item.code,
+      title: item.title,
+      description: item.description,
+      criteria: item.criteria,
+      tier,
+      category: item.category,
+      source,
+      assignedBy: assigned?.assignedBy,
+      citation: assigned?.citation,
+      claimable: item.claimable,
+      pendingClaim,
+      unlocked,
+      progress,
+      target,
+      unlockedAt,
+      tokenId: assigned?.tokenId,
+    };
+  });
 }

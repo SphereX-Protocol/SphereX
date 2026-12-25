@@ -13,9 +13,9 @@ import {
   Plus,
   Send,
   ShieldCheck,
-  Trophy,
   X,
 } from "lucide-react";
+import { BADGE_TIER_LABEL } from "@/lib/badges";
 import { computeAchievements, computeReputation } from "@/lib/reputation";
 import { useSphereStore } from "@/lib/sphereStore";
 import {
@@ -27,7 +27,10 @@ import {
   type Certificate,
   type ExperienceItem,
 } from "@/lib/types";
+import { AchievementsModal } from "./AchievementsModal";
 import { ActivityHeatmap } from "./ActivityHeatmap";
+import { BadgeArtwork } from "./BadgeArtwork";
+import { BadgeTooltip } from "./BadgeTooltip";
 import { BuilderAvatar } from "./BuilderAvatar";
 import { CertificateModal } from "./CertificateModal";
 import { useWallet } from "./WalletContext";
@@ -48,13 +51,24 @@ export function PortfolioV2Sections({
   onCloseHireModal,
 }: PortfolioV2SectionsProps) {
   const { address, openModal } = useWallet();
-  const { addExperience, addEndorsement, submitHireRequest } = useSphereStore();
+  const { verificationClaims, addExperience, addEndorsement, submitHireRequest } = useSphereStore();
 
   const reputation = useMemo(() => computeReputation(profile), [profile]);
-  const achievements = useMemo(() => computeAchievements(profile), [profile]);
+  const achievements = useMemo(
+    () => computeAchievements(profile, verificationClaims),
+    [profile, verificationClaims]
+  );
   const unlockedCount = achievements.filter((a) => a.unlocked).length;
+  const featuredAchievements = useMemo(() => {
+    const sorted = [...achievements].sort((a, b) => {
+      const score = (x: typeof a) => (x.unlocked ? 2 : x.pendingClaim ? 1 : 0);
+      return score(b) - score(a);
+    });
+    return sorted.slice(0, 8);
+  }, [achievements]);
 
   const [activeCert, setActiveCert] = useState<Certificate | null>(null);
+  const [achievementsModalOpen, setAchievementsModalOpen] = useState(false);
   const [expModalOpen, setExpModalOpen] = useState(false);
   const [endorseOpen, setEndorseOpen] = useState(false);
 
@@ -217,66 +231,135 @@ export function PortfolioV2Sections({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-xl font-semibold tracking-tight text-fg">
-              Achievements ({unlockedCount} / {achievements.length})
+              Achievements &amp; Badges ({unlockedCount} / {achievements.length})
             </h2>
             <p className="text-xs text-fgMuted">
-              On-chain milestones unlocked automatically from verified TEIZA activity.
+              Hover any badge for details. Includes milestones, TVET, and admin-assigned ecosystem badges.
             </p>
           </div>
+          <button
+            type="button"
+            onClick={() => setAchievementsModalOpen(true)}
+            className="inline-flex items-center gap-1 rounded-full bg-surface px-3.5 py-1.5 text-xs font-medium text-fg transition hover:bg-elevated"
+          >
+            View all ({achievements.length}) →
+          </button>
         </div>
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {achievements.map((a) => {
-            const pct = Math.min(100, Math.round((a.progress / a.target) * 100));
+          {featuredAchievements.map((a) => {
+            const pct = a.target > 0 ? Math.min(100, Math.round((a.progress / a.target) * 100)) : 0;
             return (
-              <div
+              <BadgeTooltip
                 key={a.id}
-                className={`flex flex-col justify-between rounded-2xl p-4 transition ${
-                  a.unlocked ? "bg-surface" : "bg-surface/50 opacity-70"
-                }`}
+                badgeCode={a.code}
+                tier={a.tier}
+                unlocked={a.unlocked}
+                pending={a.pendingClaim}
+                title={a.title}
+                description={a.description}
+                statusLabel={
+                  a.unlocked
+                    ? a.source === "admin"
+                      ? "Admin Verified"
+                      : "Unlocked"
+                    : a.pendingClaim
+                      ? "Pending Review"
+                      : "Locked"
+                }
+                statusTone={a.unlocked ? "success" : a.pendingClaim ? "pending" : "muted"}
+                progress={
+                  a.category !== "special" ? { value: a.progress, target: a.target } : undefined
+                }
+                metaLines={
+                  a.assignedBy
+                    ? [`Issued by ${a.assignedBy}`, a.citation || a.code]
+                    : a.criteria
+                      ? [a.criteria]
+                      : [a.code]
+                }
+                className="w-full"
               >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span
-                      className={`rounded-md px-2 py-0.5 font-mono text-[9px] font-medium uppercase ${
-                        a.unlocked ? "text-success" : "bg-inset text-fgMuted"
-                      }`}
-                      style={a.unlocked ? { backgroundColor: "var(--success-bg)" } : undefined}
-                    >
-                      {a.unlocked ? "Unlocked" : a.tier}
-                    </span>
-                    <Trophy
-                      className={`h-4 w-4 ${a.unlocked ? "text-success" : "text-fgMuted"}`}
-                    />
+                <button
+                  type="button"
+                  onClick={() => setAchievementsModalOpen(true)}
+                  className={`flex w-full flex-col justify-between rounded-2xl p-4 text-left transition hover:bg-elevated ${
+                    a.unlocked ? "bg-surface" : "bg-surface/60"
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <BadgeArtwork
+                        code={a.code}
+                        tier={a.tier}
+                        unlocked={a.unlocked}
+                        pending={a.pendingClaim}
+                        size="md"
+                      />
+                      <span
+                        className={`rounded-md px-2 py-0.5 font-mono text-[9px] font-medium uppercase ${
+                          a.unlocked
+                            ? "text-success"
+                            : a.pendingClaim
+                              ? "bg-inset text-fg"
+                              : "bg-inset text-fgMuted"
+                        }`}
+                        style={a.unlocked ? { backgroundColor: "var(--success-bg)" } : undefined}
+                      >
+                        {a.unlocked
+                          ? a.source === "admin"
+                            ? "Verified"
+                            : "Unlocked"
+                          : a.pendingClaim
+                            ? "Pending"
+                            : BADGE_TIER_LABEL[a.tier]}
+                      </span>
+                    </div>
+                    <h3 className="mt-3 text-xs font-semibold text-fg">{a.title}</h3>
+                    <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-fgMuted">
+                      {a.description}
+                    </p>
                   </div>
-                  <h3 className="mt-3 text-xs font-semibold text-fg">{a.title}</h3>
-                  <p className="mt-1 text-[11px] leading-relaxed text-fgMuted">{a.description}</p>
-                </div>
 
-                <div className="mt-4">
-                  <div className="mb-1 flex justify-between font-mono text-[9px] text-fgMuted">
-                    <span>{a.code}</span>
-                    <span>
-                      {a.target >= 1000
-                        ? `$${fmtNumber(a.progress)}/$${fmtNumber(a.target)}`
-                        : `${a.progress}/${a.target}`}
-                    </span>
+                  <div className="mt-4 w-full">
+                    <div className="mb-1 flex justify-between font-mono text-[9px] text-fgMuted">
+                      <span>{a.code}</span>
+                      <span>
+                        {a.category === "special"
+                          ? a.unlocked
+                            ? "Assigned"
+                            : a.pendingClaim
+                              ? "In Review"
+                              : "Claimable"
+                          : a.target >= 1000
+                            ? `$${fmtNumber(a.progress)}/$${fmtNumber(a.target)}`
+                            : `${a.progress}/${a.target}`}
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-inset">
+                      <div
+                        className="h-full rounded-full"
+                        style={{
+                          width: `${a.unlocked ? 100 : pct}%`,
+                          backgroundColor: a.unlocked ? "var(--success)" : "var(--fg-muted)",
+                        }}
+                      />
+                    </div>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-inset">
-                    <div
-                      className="h-full rounded-full"
-                      style={{
-                        width: `${pct}%`,
-                        backgroundColor: a.unlocked ? "var(--success)" : "var(--fg-muted)",
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
+                </button>
+              </BadgeTooltip>
             );
           })}
         </div>
       </section>
+
+      <AchievementsModal
+        open={achievementsModalOpen}
+        onClose={() => setAchievementsModalOpen(false)}
+        profile={profile}
+        isOwner={isOwner}
+        onToast={onToast}
+      />
 
       {/* Verifiable Certificates Vault */}
       <section className="space-y-4">

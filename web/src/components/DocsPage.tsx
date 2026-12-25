@@ -173,7 +173,7 @@ type EthereumProvider = {
 
 export function DocsPage() {
   const { theme, toggleTheme } = useTheme();
-  const { address, isVerified, openModal } = useWallet();
+  const { address } = useWallet();
   const { getProfileByAddress } = useSphereStore();
   const profile = getProfileByAddress(address);
 
@@ -309,21 +309,15 @@ export function DocsPage() {
                   size="sm"
                 />
                 <span>{profile ? `${profile.handle}.teiza` : shortAddr(address)}</span>
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    isVerified ? "bg-success" : "bg-fgSecondary"
-                  }`}
-                />
               </Link>
             ) : (
-              <button
-                type="button"
-                onClick={openModal}
+              <Link
+                href="/signin?next=%2Fdocs"
                 className="hidden h-9 items-center gap-1.5 rounded-full bg-surface px-3.5 text-xs font-medium text-fg transition hover:bg-elevated sm:inline-flex"
               >
                 <Wallet className="h-3.5 w-3.5 text-fgMuted" />
-                Connect
-              </button>
+                Sign In
+              </Link>
             )}
 
             <Link
@@ -532,14 +526,13 @@ export function DocsPage() {
                   </div>
                   <div className="mt-4">
                     {step.action === "wallet" ? (
-                      <button
-                        type="button"
-                        onClick={openModal}
+                      <Link
+                        href="/signin?next=%2Fapp%3Ftab%3Dpassport"
                         className="inline-flex items-center gap-1 text-xs font-medium text-fg transition hover:text-success"
                       >
                         {step.cta}
                         <ArrowRight className="h-3.5 w-3.5" />
-                      </button>
+                      </Link>
                     ) : (
                       <Link
                         href={step.href!}

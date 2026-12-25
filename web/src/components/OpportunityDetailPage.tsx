@@ -60,7 +60,7 @@ export function OpportunityDetailPage({
   initialNetwork: TeizaNetworkStatus | null;
 }) {
   const { theme, toggleTheme } = useTheme();
-  const { address, isVerified, openModal, getProvider } = useWallet();
+  const { address, openModal, getProvider } = useWallet();
   const { getOpportunityById, getProfileByAddress, submitWork, addOpportunityComment } =
     useSphereStore();
 
@@ -232,20 +232,15 @@ export function OpportunityDetailPage({
                 <span className="hidden sm:inline">
                   {profile ? `${profile.handle}.teiza` : shortAddr(address)}
                 </span>
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    isVerified ? "bg-success" : "bg-fgSecondary"
-                  }`}
-                />
               </Link>
             ) : (
-              <button
-                onClick={openModal}
+              <Link
+                href={`/signin?next=${encodeURIComponent(`/earn/${id}`)}`}
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-cta px-4 text-xs font-medium text-ctaFg transition hover:bg-ctaHover"
               >
                 <Wallet className="h-3.5 w-3.5" />
-                Connect
-              </button>
+                Sign In
+              </Link>
             )}
           </div>
         </div>
@@ -707,13 +702,12 @@ export function OpportunityDetailPage({
                         </div>
 
                         {!address ? (
-                          <button
-                            type="button"
-                            onClick={openModal}
-                            className="mt-4 w-full rounded-xl bg-cta py-3 text-xs font-medium text-ctaFg hover:bg-ctaHover"
+                          <Link
+                            href={`/signin?next=${encodeURIComponent(`/earn/${id}`)}`}
+                            className="mt-4 flex w-full items-center justify-center rounded-xl bg-cta py-3 text-xs font-medium text-ctaFg hover:bg-ctaHover"
                           >
-                            Connect Wallet to Submit
-                          </button>
+                            Sign In to Submit
+                          </Link>
                         ) : !profile ? (
                           <Link
                             href="/app?tab=passport"
