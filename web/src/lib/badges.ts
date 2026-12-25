@@ -169,9 +169,9 @@ export const BADGE_CATALOG: BadgeCatalogItem[] = [
   {
     id: "badge-kol",
     code: "KOL",
-    title: "Verified Ecosystem KOL",
-    description: "Recognized content creator, educator, or analyst covering TEIZA & sovereign finance.",
-    criteria: "Submit portfolio of threads, videos, or deep dives for review.",
+    title: "Verified Marketing & KOL",
+    description: "Recognized brand marketer, growth strategist, content creator, or KOL covering TEIZA & sovereign finance.",
+    criteria: "Submit portfolio of campaigns, threads, videos, or deep dives for review.",
     tier: "silver",
     category: "special",
     claimable: true,

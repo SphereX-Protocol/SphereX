@@ -19,7 +19,7 @@ export const en = {
   "nav.searchPlaceholder": "Search bounties, hackathons, or .teiza builders…",
 
   // Landing
-  "landing.heroTitle": "the talent layer of teiza",
+  "landing.heroTitle": "The Talent Layer of TEIZA",
   "landing.heroSubtitle": "SphereX is a sovereign network of builders, auditors, and creators learning, earning, and shipping verifiable Proof-of-Work on TEIZA.",
   "landing.exploreBounties": "Explore Bounties",
   "landing.claimPassport": "Claim .teiza Passport",

@@ -128,7 +128,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       if (savedWatch && isAddress(savedWatch)) {
         setAddress(savedWatch);
         setIsWatchOnly(true);
-        setWalletName("Demo / Watch");
+        setWalletName("Read-Only Watch");
       }
     } catch {
       // ignore storage issues

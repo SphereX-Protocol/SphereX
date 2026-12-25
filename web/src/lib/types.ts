@@ -5,7 +5,7 @@ export type BuilderCategory =
   | "Engineer"
   | "Designer"
   | "Security"
-  | "KOL"
+  | "Marketing & KOL"
   | "Content & Research"
   | "Community & Growth"
   | "Shariah & Legal"
@@ -15,7 +15,7 @@ export const BUILDER_CATEGORIES: BuilderCategory[] = [
   "Engineer",
   "Designer",
   "Security",
-  "KOL",
+  "Marketing & KOL",
   "Content & Research",
   "Community & Growth",
   "Shariah & Legal",
@@ -26,7 +26,7 @@ export type OpportunityCategory =
   | "Dev"
   | "Design"
   | "Security"
-  | "KOL"
+  | "Marketing & KOL"
   | "Research"
   | "Community"
   | "Growth"
@@ -36,7 +36,7 @@ export const OPPORTUNITY_CATEGORIES: OpportunityCategory[] = [
   "Dev",
   "Design",
   "Security",
-  "KOL",
+  "Marketing & KOL",
   "Research",
   "Community",
   "Growth",

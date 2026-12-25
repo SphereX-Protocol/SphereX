@@ -13,6 +13,7 @@ import {
   Sun,
   Wallet,
 } from "lucide-react";
+import { IS_DEMO_MODE } from "@/lib/appConfig";
 import { useI18n } from "@/lib/i18n";
 import { TEIZA_DEVNET } from "@/lib/teiza";
 import { BuilderAvatar } from "./BuilderAvatar";
@@ -102,7 +103,7 @@ export function SignInPage() {
       }
       setChallenge(json.challenge);
       setDemoCode(json.demoCode ?? null);
-      if (json.demoCode) setCodeInput(json.demoCode);
+      if (IS_DEMO_MODE && json.demoCode) setCodeInput(json.demoCode);
     } catch {
       setEmailError("Network error while sending code.");
     } finally {
@@ -306,7 +307,7 @@ export function SignInPage() {
                         Change
                       </button>
                     </div>
-                    {demoCode && (
+                    {IS_DEMO_MODE && demoCode && (
                       <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-surface px-3 py-2 text-[11px]">
                         <span className="text-fgMuted">Pilot preview code</span>
                         <span className="font-mono font-semibold tracking-widest text-success">
@@ -405,6 +406,7 @@ export function SignInPage() {
                 </div>
               )}
 
+              {IS_DEMO_MODE && (
               <div className="pt-3">
                 <div className="mb-2 text-[10px] font-medium uppercase tracking-wider text-fgMuted">
                   {t("signin.demoTitle")}
@@ -431,6 +433,7 @@ export function SignInPage() {
                   ))}
                 </div>
               </div>
+              )}
             </div>
           )}
 

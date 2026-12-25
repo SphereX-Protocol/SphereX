@@ -87,7 +87,7 @@ const TESTIMONIALS_ROW_1: Testimonial[] = [
     quote:
       "SphereX actually treats KOLs, researchers, designers, and community leads as first-class sovereign builders alongside smart contract engineers.",
     name: "Zara Lim",
-    meta: "@zara · KOL",
+    meta: "@zara · Marketing & KOL",
     handle: "zara",
   },
 ];
@@ -453,7 +453,7 @@ export function LandingPage({ initialNetwork }: { initialNetwork: TeizaNetworkSt
           <HoloProductionCard
             href="/earn/opp-my-tj-hack"
             title="Hackathons"
-            badge="2027 Corridor"
+            badge="2026 Corridor"
             description="Malaysia–Tajikistan & ASEAN sovereign buildathons with audit receipts."
             imageSrc="/images/prod-hackathons.jpg"
           />

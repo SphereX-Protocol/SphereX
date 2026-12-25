@@ -368,7 +368,7 @@ const SEED_HANDLE_VOUCHERS: HandleVoucher[] = [
   },
 ];
 
-const STORAGE_KEY = "spherex-state-v8";
+const STORAGE_KEY = "spherex-state-v9";
 const HANDLE_RE = /^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$/;
 
 const INITIAL_STATE: PersistedState = {
@@ -422,7 +422,10 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
           setState({
             builders: parsed.builders.map((b) => ({
               ...b,
-              category: b.category ?? "Engineer",
+              category:
+                (b.category as string) === "KOL"
+                  ? "Marketing & KOL"
+                  : (b.category ?? "Engineer"),
               availability: b.availability ?? "available",
               projects: Array.isArray(b.projects) ? b.projects : [],
               certificates: Array.isArray(b.certificates) ? b.certificates : [],
@@ -432,7 +435,11 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
               activityWeeks: Array.isArray(b.activityWeeks) ? b.activityWeeks : new Array(112).fill(0),
               earningsHistory: Array.isArray(b.earningsHistory) ? b.earningsHistory : [],
             })),
-            opportunities: parsed.opportunities,
+            opportunities: parsed.opportunities.map((o) => ({
+              ...o,
+              category:
+                (o.category as string) === "KOL" ? "Marketing & KOL" : o.category,
+            })),
             receipts: parsed.receipts,
             hireRequests: Array.isArray(parsed.hireRequests) ? parsed.hireRequests : [],
             verificationClaims: Array.isArray(parsed.verificationClaims)
@@ -472,7 +479,10 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
           setState({
             builders: parsed.builders.map((b) => ({
               ...b,
-              category: b.category ?? "Engineer",
+              category:
+                (b.category as string) === "KOL"
+                  ? "Marketing & KOL"
+                  : (b.category ?? "Engineer"),
               availability: b.availability ?? "available",
               projects: Array.isArray(b.projects) ? b.projects : [],
               certificates: Array.isArray(b.certificates) ? b.certificates : [],
@@ -482,7 +492,11 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
               activityWeeks: Array.isArray(b.activityWeeks) ? b.activityWeeks : new Array(112).fill(0),
               earningsHistory: Array.isArray(b.earningsHistory) ? b.earningsHistory : [],
             })),
-            opportunities: parsed.opportunities,
+            opportunities: parsed.opportunities.map((o) => ({
+              ...o,
+              category:
+                (o.category as string) === "KOL" ? "Marketing & KOL" : o.category,
+            })),
             receipts: parsed.receipts,
             hireRequests: Array.isArray(parsed.hireRequests) ? parsed.hireRequests : [],
             verificationClaims: Array.isArray(parsed.verificationClaims)

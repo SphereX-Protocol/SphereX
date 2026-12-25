@@ -479,7 +479,8 @@ export function PublicProfilePage({ handle }: { handle: string }) {
               onCloseHireModal={() => setHireOpen(false)}
             />
 
-            {/* Soulbound Credentials */}
+            {/* Soulbound Credentials (inside Badges & Certs tab) */}
+            {profileTab === "badges" && (
             <section className="space-y-3">
               <h2 className="text-lg font-semibold text-fg">
                 Verifiable Proof-of-Work Credentials (ERC-5192)
@@ -512,6 +513,7 @@ export function PublicProfilePage({ handle }: { handle: string }) {
                 </div>
               )}
             </section>
+            )}
           </>
         )}
       </main>

@@ -5,6 +5,7 @@ import { ArrowLeft, CheckCircle2, Download, ExternalLink, Moon, Printer, Sun } f
 import { useSphereStore } from "@/lib/sphereStore";
 import { TEIZA_DEVNET } from "@/lib/teiza";
 import { CertificateCard, downloadCertificateSvg } from "./CertificateModal";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import { SphereXLogo } from "./SphereXLogo";
 import { useTheme } from "./useTheme";
 
@@ -24,6 +25,7 @@ export function VerifyCertificatePage({ certId }: { certId: string }) {
             <span className="text-[15px] font-semibold tracking-tight text-fg">SphereX</span>
           </Link>
           <div className="flex items-center gap-2">
+            <LanguageSwitcher />
             <Link
               href="/app?tab=portfolio"
               className="inline-flex items-center gap-1.5 rounded-xl bg-surface px-3 py-2 text-xs font-medium text-fgSecondary hover:bg-elevated hover:text-fg"

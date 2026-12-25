@@ -509,16 +509,16 @@ function transferFrom(address, address, uint256) public pure {
   },
   {
     slug: "kol-growth",
-    title: "Ecosystem KOL, Research & Growth",
+    title: "Marketing, KOL & Growth",
     subtitle:
       "Turn sovereign blockchain tech into high-signal threads, videos, research briefs, and winning non-dev bounty submissions.",
     category: "KOL & Growth",
     level: "Beginner",
     durationMin: 20,
     xp: 180,
-    roles: ["KOL", "Content & Research", "Community & Growth", "Designer"],
+    roles: ["Marketing & KOL", "Content & Research", "Community & Growth", "Designer"],
     issuerName: "SphereX Corridor Guild",
-    certificateTitle: "TEIZA Ecosystem KOL & Growth Certification",
+    certificateTitle: "TEIZA Marketing, KOL & Growth Certification",
     certificateCategory: "Certification",
     certificateDescription:
       "Certified in translating TEIZA sovereign infrastructure into accurate, high-signal educational content, research, and corridor campaigns.",

@@ -16,6 +16,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { CONFIGURED_ADMIN_ADDRESSES, IS_DEMO_MODE, isAuthorizedAdmin } from "@/lib/appConfig";
 import { BADGE_CATALOG, BADGE_TIER_LABEL, getBadgeById } from "@/lib/badges";
 import { useI18n } from "@/lib/i18n";
 import { useSphereStore } from "@/lib/sphereStore";
@@ -69,7 +70,11 @@ export function SponsorTab({ onToast }: SponsorTabProps) {
     [verificationClaims]
   );
 
-  const [section, setSection] = useState<AdminSection>("queue");
+  const isAdmin = isAuthorizedAdmin(address);
+  const [devAdminUnlocked, setDevAdminUnlocked] = useState(false);
+  const canAccessAdmin = isAdmin || devAdminUnlocked;
+
+  const [section, setSection] = useState<AdminSection>("escrow");
   const [claimFilter, setClaimFilter] = useState<"all" | VerificationClaimStatus>("pending");
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
   const [reviewerName, setReviewerName] = useState("TEIZA Foundation Admin");
@@ -435,9 +440,13 @@ export function SponsorTab({ onToast }: SponsorTabProps) {
           <div className="inline-flex flex-wrap gap-1.5 rounded-2xl bg-inset p-1.5">
             {(
               [
-                { id: "queue", label: t("sponsor.tabQueue"), count: pendingCount },
-                { id: "badges", label: t("sponsor.tabBadges") },
-                { id: "escrow", label: t("sponsor.tabEscrow") },
+                ...(canAccessAdmin
+                  ? [
+                      { id: "queue" as const, label: t("sponsor.tabQueue"), count: pendingCount },
+                      { id: "badges" as const, label: t("sponsor.tabBadges") },
+                    ]
+                  : []),
+                { id: "escrow" as const, label: t("sponsor.tabEscrow") },
               ] as Array<{ id: AdminSection; label: string; count?: number }>
             ).map((item) => (
               <button
@@ -462,12 +471,32 @@ export function SponsorTab({ onToast }: SponsorTabProps) {
                 )}
               </button>
             ))}
+            {!isAdmin && IS_DEMO_MODE && CONFIGURED_ADMIN_ADDRESSES.length === 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDevAdminUnlocked((prev) => {
+                    const next = !prev;
+                    if (!next && section !== "escrow") setSection("escrow");
+                    return next;
+                  });
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 font-mono text-[10px] font-medium uppercase tracking-wider transition ${
+                  devAdminUnlocked
+                    ? "bg-surface text-success"
+                    : "text-fgMuted hover:bg-elevated hover:text-fg"
+                }`}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                {devAdminUnlocked ? "Admin On" : "Admin Mode"}
+              </button>
+            )}
           </div>
         </div>
       </div>
 
       {/* SECTION 1 — VERIFICATION APPROVAL QUEUE */}
-      {section === "queue" && (
+      {canAccessAdmin && section === "queue" && (
         <div className="space-y-4">
           <div className="flex flex-col justify-between gap-3 rounded-2xl bg-surface p-4 sm:flex-row sm:items-center">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -646,7 +675,7 @@ export function SponsorTab({ onToast }: SponsorTabProps) {
       )}
 
       {/* SECTION 2 — MANUAL ADMIN BADGE ASSIGN */}
-      {section === "badges" && (
+      {canAccessAdmin && section === "badges" && (
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="rounded-3xl bg-surface p-6 lg:col-span-7">
             <h2 className="text-base font-semibold text-fg">{t("sponsor.manualAssignTitle")}</h2>
@@ -1154,7 +1183,7 @@ export function SponsorTab({ onToast }: SponsorTabProps) {
                       checked={sealedSubmissions}
                       onChange={(e) => setSealedSubmissions(e.target.checked)}
                     />
-                    <span>Seal submission repo &amp; demo links until deadline (anti-copycat)</span>
+                    <span>Seal submission repo &amp; demo links until deadline</span>
                   </label>
                   <input
                     type="url"

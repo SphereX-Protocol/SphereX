@@ -15,6 +15,7 @@ import {
   Wallet,
   X,
 } from "lucide-react";
+import { IS_DEMO_MODE } from "@/lib/appConfig";
 import { useI18n } from "@/lib/i18n";
 import { TEIZA_DEVNET } from "@/lib/teiza";
 import { useSphereStore } from "@/lib/sphereStore";
@@ -177,6 +178,7 @@ export function WalletModal() {
                   {t("wallet.inspectBtn")}
                 </button>
               </div>
+              {IS_DEMO_MODE && (
               <div className="grid grid-cols-2 gap-2 pt-1">
                 {DEMO_PROFILES.map((d) => (
                   <button
@@ -189,6 +191,7 @@ export function WalletModal() {
                   </button>
                 ))}
               </div>
+              )}
             </div>
           </div>
         ) : (

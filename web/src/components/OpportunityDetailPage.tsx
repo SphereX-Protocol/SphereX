@@ -120,7 +120,7 @@ export function OpportunityDetailPage({
 
   const defaultSkills = useMemo(() => {
     if (opp?.skills && opp.skills.length > 0) return opp.skills;
-    if (opp?.category === "KOL") return ["KOL", "Video", "X Threads", "Storytelling"];
+    if (opp?.category === "Marketing & KOL") return ["Marketing & KOL", "Campaigns", "Video", "X Threads"];
     if (opp?.category === "Design") return ["Design", "Figma", "Design Systems", "UX"];
     if (opp?.category === "Security") return ["Security", "Solidity", "Foundry", "Auditing"];
     if (opp?.category === "Research") return ["Research", "Writing", "TEIZA", "Architecture"];

@@ -72,8 +72,8 @@ const BUILDER_ROLES = [
     desc: "Foundry invariant reviews, bug hunting, and smart contract audits.",
   },
   {
-    role: "KOL",
-    desc: "Educational threads, videos, ecosystem explainers, and launch campaigns.",
+    role: "Marketing & KOL",
+    desc: "Brand marketing, launch campaigns, educational threads, videos, and ecosystem explainers.",
   },
   {
     role: "Content & Research",
@@ -100,7 +100,7 @@ const FAQS = [
   },
   {
     q: "Can I try SphereX without installing a crypto wallet or buying tokens?",
-    a: "Yes. Click Connect in the top bar and pick Demo / Watch Mode to preview a real builder profile right away. When you are ready to submit work or claim a .teiza handle on-chain, switch to a browser wallet like MetaMask or Rabby on TEIZA Devnet.",
+    a: "Yes. Click Sign In in the top bar to continue with email (no wallet needed) or connect a browser wallet like MetaMask or Rabby on TEIZA Devnet.",
   },
   {
     q: "Do I have to upload my IC or passport onto the blockchain?",
@@ -120,7 +120,7 @@ const FAQS = [
   },
   {
     q: "How do Malaysian TVET certificates (SKM / DKM / DLKM) work on SphereX?",
-    a: "TVET graduates can add their JPK, MQA, or MTUN skills certification (SKM 1–3, DKM L4, or DLKM L5) from the Passport tab. Certificate serial numbers are hashed locally with keccak256 (0 bytes raw PII on-chain), pinned as a verifiable W3C credential to IPFS, displayed as a TVET badge on your profile and directory card, and earn a Reputation Score boost (+50 to +100). Accredited issuers can also mint verified TVET certificates directly from the Sponsor Console.",
+    a: "Available exclusively for Malaysian (MY) builders, TVET graduates can add their JPK, MQA, or MTUN skills certification (SKM 1–3, DKM L4, or DLKM L5) from the Passport tab once their country is set to Malaysia. Certificate serial numbers are hashed locally with keccak256 (0 bytes raw PII on-chain), pinned as a verifiable W3C credential to IPFS, displayed as a TVET badge on your profile and directory card, and earn a Reputation Score boost (+50 to +100). Accredited issuers can also mint verified TVET certificates for MY profiles from the Sponsor Console.",
   },
   {
     q: "Where are my avatar, project metadata, and submissions stored?",
@@ -204,7 +204,7 @@ export function DocsPage() {
     if (!eth) {
       setWalletNotice({
         tone: "info",
-        text: "No browser wallet detected. Install MetaMask or Rabby, or use Demo / Watch Mode inside the Connect modal.",
+        text: "No browser wallet detected. Install MetaMask or Rabby, or use Email Sign-In on the Sign In page.",
       });
       return;
     }
@@ -397,7 +397,7 @@ export function DocsPage() {
             <div className="space-y-2 rounded-2xl bg-surface p-4">
               <div className="text-xs font-semibold text-fg">Ready to try it?</div>
               <p className="text-[11px] leading-relaxed text-fgMuted">
-                Browse open bounties or claim your free .teiza handle on TEIZA Devnet.
+                Browse open bounties or claim your .teiza handle on TEIZA Devnet.
               </p>
               <Link
                 href="/app"
@@ -488,9 +488,9 @@ export function DocsPage() {
               {[
                 {
                   num: "01",
-                  title: "Connect or Preview a Wallet",
-                  desc: "Click Connect in the top bar. Don't have a wallet yet? Pick Demo / Watch Mode to explore everything risk-free.",
-                  cta: "Open Wallet Menu",
+                  title: "Sign In with Email or Wallet",
+                  desc: "Click Sign In in the top bar. Continue with email (no wallet required) or connect MetaMask / Rabby on TEIZA Devnet.",
+                  cta: "Go to Sign In",
                   action: "wallet" as const,
                 },
                 {
@@ -559,8 +559,8 @@ export function DocsPage() {
                 </h2>
                 <p className="mt-1.5 max-w-xl text-sm text-fgSecondary">
                   Add TEIZA Devnet to MetaMask or Rabby in one click, or copy the RPC details below.
-                  No wallet installed? Use <strong className="text-fg">Demo / Watch Mode</strong>{" "}
-                  inside the Connect modal.
+                  No wallet installed? Use <strong className="text-fg">Email Sign-In</strong> on the{" "}
+                  <Link href="/signin" className="text-fg underline">Sign In</Link> page.
                 </p>
               </div>
               <button

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Moon, Search, Sun, Wallet } from "lucide-react";
+import { isAuthorizedAdmin } from "@/lib/appConfig";
 import { useI18n } from "@/lib/i18n";
 import { useSphereStore } from "@/lib/sphereStore";
 import { shortAddr } from "@/lib/types";
@@ -37,7 +38,9 @@ export function Header({
   const { opportunities, verificationClaims, getProfileByAddress } = useSphereStore();
   const profile = getProfileByAddress(address);
   const openCount = opportunities.filter((o) => o.status === "open").length;
-  const pendingClaimsCount = verificationClaims.filter((c) => c.status === "pending").length;
+  const pendingClaimsCount = isAuthorizedAdmin(address)
+    ? verificationClaims.filter((c) => c.status === "pending").length
+    : 0;
 
   const navItems: Array<{ id: AppTabId; label: string; badge?: number }> = [
     { id: "earn", label: t("nav.earn"), badge: openCount },
