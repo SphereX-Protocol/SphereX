@@ -19,6 +19,9 @@ contract DeploySphereX is TestBase {
         SphereXBountyEscrow escrow = new SphereXBountyEscrow(address(identity), address(credentials));
 
         credentials.setAuthorizedMinter(address(escrow), true);
+        address deployer = vm.addr(deployerPk);
+        identity.setFeeConfig(address(myrc), deployer, 500 ether, 100 ether, 10 ether);
+        identity.createVoucher(keccak256("TEIZA-HACK-2026"), 100);
 
         // Touch deployed addresses to silence unused warnings
         require(address(myrc) != address(0) && address(usdc) != address(0), "Mock deploy failed");

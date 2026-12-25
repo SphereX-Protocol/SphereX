@@ -492,4 +492,133 @@ contract SphereXTest is TestBase {
             "achievement kind"
         );
     }
+
+    function testPaidHandleTieredPricingMYRC() public {
+        address treasury = address(0xFEE1);
+        vm.prank(admin);
+        identity.setFeeConfig(address(myrc), treasury, 500 ether, 100 ether, 10 ether);
+
+        myrc.faucetMint(amira, 1_000 ether);
+        myrc.faucetMint(farrukh, 1_000 ether);
+
+        assertEq(identity.getHandlePrice("pay"), 500 ether, "3-char price");
+        assertEq(identity.getHandlePrice("zkvm"), 100 ether, "4-char price");
+        assertEq(identity.getHandlePrice("amira"), 10 ether, "5+ char price");
+
+        // Insufficient allowance reverts
+        vm.prank(amira);
+        vm.expectRevert();
+        identity.registerHandle("amira", "ipfs://amira");
+
+        // 5+ char = 10 MYRC
+        vm.startPrank(amira);
+        myrc.approve(address(identity), 10 ether);
+        identity.registerHandle("amira", "ipfs://amira");
+        vm.stopPrank();
+        assertEq(myrc.balanceOf(treasury), 10 ether, "treasury received 10 MYRC");
+
+        // 4 char = 100 MYRC
+        vm.startPrank(farrukh);
+        myrc.approve(address(identity), 100 ether);
+        identity.registerHandle("zkvm", "ipfs://zkvm");
+        vm.stopPrank();
+        assertEq(myrc.balanceOf(treasury), 110 ether, "treasury received 100 MYRC");
+
+        // 3 char = 500 MYRC
+        address whale = address(0xC001);
+        myrc.faucetMint(whale, 500 ether);
+        vm.startPrank(whale);
+        myrc.approve(address(identity), 500 ether);
+        identity.registerHandle("pay", "ipfs://pay");
+        vm.stopPrank();
+        assertEq(myrc.balanceOf(treasury), 610 ether, "treasury received 500 MYRC");
+    }
+
+    function testReservedHandlesRevert() public {
+        vm.startPrank(amira);
+        vm.expectRevert(SphereXIdentity.HandleReserved.selector);
+        identity.registerHandle("teiza", "ipfs://x");
+
+        vm.expectRevert(SphereXIdentity.HandleReserved.selector);
+        identity.registerHandle("mydac", "ipfs://x");
+
+        vm.expectRevert(SphereXIdentity.HandleReserved.selector);
+        identity.registerHandle("myrc", "ipfs://x");
+        vm.stopPrank();
+
+        assertTrue(!identity.isHandleAvailable("teiza"), "teiza reserved");
+    }
+
+    function testVoucherCodeFreeMintAndShortHandleBlocked() public {
+        address treasury = address(0xFEE2);
+        vm.startPrank(admin);
+        identity.setFeeConfig(address(myrc), treasury, 500 ether, 100 ether, 10 ether);
+        identity.createVoucher(keccak256("TEIZA-HACK-2026"), 1);
+        vm.stopPrank();
+
+        // Short 4-char handle blocked for voucher
+        vm.prank(amira);
+        vm.expectRevert(SphereXIdentity.VoucherNotEligibleForShortHandle.selector);
+        identity.registerHandleWithVoucher("zkvm", "ipfs://zkvm", "TEIZA-HACK-2026");
+
+        // 5+ char handle free with valid voucher
+        vm.prank(amira);
+        identity.registerHandleWithVoucher("amira-hack", "ipfs://amira", "TEIZA-HACK-2026");
+        assertEq(identity.resolveHandle("amira-hack"), amira, "voucher owner");
+        assertEq(myrc.balanceOf(treasury), 0, "no fee charged");
+
+        // Exhausted voucher reverts
+        vm.prank(farrukh);
+        vm.expectRevert(SphereXIdentity.InvalidVoucher.selector);
+        identity.registerHandleWithVoucher("farrukh-hack", "ipfs://farrukh", "TEIZA-HACK-2026");
+    }
+
+    function testHandleRenewalExtendsExpiry() public {
+        address treasury = address(0xFEE3);
+        vm.prank(admin);
+        identity.setFeeConfig(address(myrc), treasury, 500 ether, 100 ether, 10 ether);
+
+        myrc.faucetMint(amira, 20 ether);
+        vm.startPrank(amira);
+        myrc.approve(address(identity), 20 ether);
+        identity.registerHandle("amira", "ipfs://v1");
+        uint64 firstExpiry = identity.expiryOf("amira");
+
+        identity.renewHandle("amira");
+        uint64 renewedExpiry = identity.expiryOf("amira");
+        vm.stopPrank();
+
+        assertEq(uint256(renewedExpiry), uint256(firstExpiry) + 365 days, "extended 1 yr");
+        assertEq(myrc.balanceOf(treasury), 20 ether, "charged renewal fee");
+    }
+
+    function testExpiredHandleCanBeReclaimedAfterGracePeriod() public {
+        address treasury = address(0xFEE4);
+        vm.prank(admin);
+        identity.setFeeConfig(address(myrc), treasury, 500 ether, 100 ether, 10 ether);
+
+        myrc.faucetMint(amira, 10 ether);
+        myrc.faucetMint(farrukh, 10 ether);
+
+        vm.startPrank(amira);
+        myrc.approve(address(identity), 10 ether);
+        identity.registerHandle("builder01", "ipfs://amira");
+        vm.stopPrank();
+
+        // Still locked during grace period
+        vm.warp(block.timestamp + 365 days + 15 days);
+        assertTrue(!identity.isHandleAvailable("builder01"), "protected during grace");
+
+        // Reclaimable after grace period
+        vm.warp(block.timestamp + 16 days);
+        assertTrue(identity.isHandleAvailable("builder01"), "available post-grace");
+
+        vm.startPrank(farrukh);
+        myrc.approve(address(identity), 10 ether);
+        identity.registerHandle("builder01", "ipfs://farrukh");
+        vm.stopPrank();
+
+        assertEq(identity.resolveHandle("builder01"), farrukh, "reclaimed by farrukh");
+        assertEq(identity.didOf(amira), "", "previous owner cleared");
+    }
 }

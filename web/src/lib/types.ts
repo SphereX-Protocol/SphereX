@@ -301,6 +301,15 @@ export interface EarningsPoint {
   label?: string;
 }
 
+export interface HandleVoucher {
+  code: string;
+  label: string;
+  remainingUses: number;
+  maxUses: number;
+  createdBy: string;
+  createdAt: string;
+}
+
 export interface BuilderProfile {
   handle: string;
   displayName: string;
@@ -310,6 +319,8 @@ export interface BuilderProfile {
   avatarUri?: string;
   ipfsCid?: string;
   lastTxHash?: string;
+  handleExpiresAt?: string;
+  handlePaidMyrc?: number;
   bio: string;
   location: string;
   availability: AvailabilityStatus;

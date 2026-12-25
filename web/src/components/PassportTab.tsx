@@ -18,6 +18,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { useSphereStore } from "@/lib/sphereStore";
+import { getHandleQuote } from "@/lib/handlePricing";
 import { TEIZA_DEVNET } from "@/lib/teiza";
 import {
   BUILDER_CATEGORIES,
@@ -49,8 +50,10 @@ export function PassportTab({ onToast }: PassportTabProps) {
   const { address, email, account, openModal, getProvider } = useWallet();
   const {
     verificationClaims,
+    handleVouchers,
     getProfileByAddress,
     registerOrUpdateProfile,
+    renewHandle,
     updateAvatar,
     attachTvetCredential,
     submitTierVerificationClaim,
@@ -69,6 +72,8 @@ export function PassportTab({ onToast }: PassportTabProps) {
   const [xHandle, setXHandle] = useState("");
   const [website, setWebsite] = useState("");
   const [hourlyRate, setHourlyRate] = useState("");
+  const [voucherCode, setVoucherCode] = useState("");
+  const [renewing, setRenewing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploadingPfp, setUploadingPfp] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -186,18 +191,44 @@ export function PassportTab({ onToast }: PassportTabProps) {
           parsedRate !== undefined && Number.isFinite(parsedRate) && parsedRate > 0
             ? parsedRate
             : undefined,
+        voucherCode: voucherCode.trim() || undefined,
         provider: getProvider(),
       });
       if (!res.ok) {
         onToast(res.error || "Could not save profile", "danger");
         return;
       }
+      setVoucherCode("");
       onToast(
-        `Saved ${res.profile?.handle}.teiza · IPFS ${shortCid(res.ipfsCid)}`,
+        res.voucherApplied
+          ? `Claimed ${res.profile?.handle}.teiza via voucher ${res.voucherApplied} (0 MYRC) · IPFS ${shortCid(res.ipfsCid)}`
+          : res.paidMyrc && res.paidMyrc > 0
+            ? `Claimed ${res.profile?.handle}.teiza (${res.paidMyrc} MYRC / yr) · IPFS ${shortCid(res.ipfsCid)}`
+            : `Saved ${res.profile?.handle}.teiza · IPFS ${shortCid(res.ipfsCid)}`,
         "success"
       );
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleRenew() {
+    if (!address) return;
+    setRenewing(true);
+    try {
+      const res = await renewHandle(address, getProvider());
+      if (!res.ok) {
+        onToast(res.error || "Could not renew handle", "danger");
+        return;
+      }
+      onToast(
+        `Renewed for +1 yr (${res.priceMyrc} MYRC) · Valid until ${
+          res.newExpiry ? new Date(res.newExpiry).toLocaleDateString() : "next year"
+        }`,
+        "success"
+      );
+    } finally {
+      setRenewing(false);
     }
   }
 
@@ -534,15 +565,134 @@ export function PassportTab({ onToast }: PassportTabProps) {
               </div>
             </div>
 
-            <button
-              type="button"
-              disabled={saving}
-              onClick={handleSaveProfile}
-              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-cta px-5 py-2.5 text-xs font-medium text-ctaFg transition hover:bg-ctaHover disabled:opacity-50"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              {saving ? "Pinning to IPFS…" : profile ? "Save & Pin to IPFS" : "Claim .teiza & Pin to IPFS"}
-            </button>
+            {(() => {
+              const quote = getHandleQuote(handle);
+              const isChangingHandle =
+                !profile || profile.handle.toLowerCase() !== quote.normalized;
+              const trimmedVoucher = voucherCode.trim().toUpperCase();
+              const matchedVoucher = trimmedVoucher
+                ? handleVouchers.find(
+                    (v) => v.code.toUpperCase() === trimmedVoucher && v.remainingUses > 0
+                  )
+                : undefined;
+              const voucherActive = Boolean(
+                isChangingHandle && quote.eligibleForVoucher && matchedVoucher
+              );
+              const displayFee = voucherActive ? 0 : quote.priceMyrc;
+              const currentQuote = profile ? getHandleQuote(profile.handle) : null;
+
+              return (
+                <div className="mt-5 space-y-3">
+                  <div className="rounded-2xl bg-inset p-4 text-xs">
+                    {isChangingHandle ? (
+                      <div className="space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <div className="font-mono text-[10px] uppercase tracking-wider text-fgMuted">
+                              Anti-Sybil Handle Fee · {quote.tierLabel}
+                            </div>
+                            <div className="mt-1 font-medium text-fg">
+                              {quote.reserved ? (
+                                <span className="text-danger">{quote.reason}</span>
+                              ) : voucherActive ? (
+                                <span className="text-success">
+                                  0 MYRC · Voucher {matchedVoucher?.code} applied (1 yr)
+                                </span>
+                              ) : (
+                                <span>
+                                  {displayFee} MYRC / year{" "}
+                                  <span className="font-normal text-fgMuted">
+                                    (5+ chars: 10 · 4 chars: 100 · 3 chars: 500)
+                                  </span>
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          {!quote.reserved && (
+                            <span
+                              className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-medium ${
+                                voucherActive ? "text-success" : "bg-surface text-fg"
+                              }`}
+                              style={
+                                voucherActive
+                                  ? { backgroundColor: "var(--success-bg)" }
+                                  : undefined
+                              }
+                            >
+                              {displayFee} MYRC
+                            </span>
+                          )}
+                        </div>
+
+                        {quote.eligibleForVoucher && !quote.reserved && (
+                          <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
+                            <input
+                              type="text"
+                              placeholder="Optional voucher code (e.g. TEIZA-HACK-2026)"
+                              value={voucherCode}
+                              onChange={(e) => setVoucherCode(e.target.value)}
+                              className="min-w-0 flex-1 rounded-xl bg-surface px-3 py-2 font-mono text-[11px] uppercase text-fg outline-none placeholder:normal-case placeholder:text-fgMuted"
+                            />
+                            {trimmedVoucher && !matchedVoucher && (
+                              <span className="text-[11px] text-danger">
+                                Invalid or exhausted code
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <div className="font-mono text-[10px] uppercase tracking-wider text-fgMuted">
+                            Active .teiza Registration
+                          </div>
+                          <div className="mt-1 text-fg">
+                            <span className="font-medium text-success">0 MYRC</span> · Free
+                            metadata updates
+                            {profile?.handleExpiresAt && (
+                              <span className="text-fgMuted">
+                                {" "}
+                                · Valid until{" "}
+                                {new Date(profile.handleExpiresAt).toLocaleDateString()}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        {profile && currentQuote && (
+                          <button
+                            type="button"
+                            disabled={renewing}
+                            onClick={handleRenew}
+                            className="rounded-xl bg-surface px-3.5 py-2 text-[11px] font-medium text-fg transition hover:bg-elevated disabled:opacity-50"
+                          >
+                            {renewing
+                              ? "Renewing…"
+                              : `Renew +1 yr (${currentQuote.priceMyrc} MYRC)`}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={saving || quote.reserved}
+                    onClick={handleSaveProfile}
+                    className="inline-flex items-center gap-2 rounded-xl bg-cta px-5 py-2.5 text-xs font-medium text-ctaFg transition hover:bg-ctaHover disabled:opacity-50"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    {saving
+                      ? "Pinning to IPFS…"
+                      : isChangingHandle
+                        ? voucherActive
+                          ? "Redeem Voucher & Claim .teiza (0 MYRC)"
+                          : `Pay ${displayFee} MYRC & Claim .teiza`
+                        : "Save & Pin to IPFS (Free)"}
+                  </button>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Soulbound Credentials Gallery */}

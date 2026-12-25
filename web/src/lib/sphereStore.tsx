@@ -17,10 +17,12 @@ import {
   writeCreateOpportunity,
   writeIssueCertificate,
   writeRegisterOrUpdateProfile,
+  writeRenewHandle,
   writeSetAvatar,
   writeSubmitWork,
 } from "./onchainWrite";
 import { getBadgeById } from "./badges";
+import { HANDLE_PRICING, getHandleQuote } from "./handlePricing";
 import {
   SEED_BUILDERS,
   SEED_OPPORTUNITIES,
@@ -40,6 +42,7 @@ import {
   type ComplianceTier,
   type Endorsement,
   type ExperienceItem,
+  type HandleVoucher,
   type HireRequest,
   type LearnTrackProgress,
   type ListingComment,
@@ -61,6 +64,7 @@ interface PersistedState {
   receipts: AuditReceipt[];
   hireRequests: HireRequest[];
   verificationClaims: VerificationClaim[];
+  handleVouchers: HandleVoucher[];
   learnProgress: Record<string, LearnTrackProgress>;
   nextTokenId: number;
   nextOppId: number;
@@ -80,6 +84,7 @@ interface RegisterProfileInput {
   website?: string;
   hourlyRateUsd?: number;
   avatarUri?: string;
+  voucherCode?: string;
   provider?: unknown | null;
 }
 
@@ -215,6 +220,7 @@ interface SphereStoreContextValue {
   receipts: AuditReceipt[];
   hireRequests: HireRequest[];
   verificationClaims: VerificationClaim[];
+  handleVouchers: HandleVoucher[];
   learnProgress: Record<string, LearnTrackProgress>;
   hydrated: boolean;
   markLessonComplete: (trackSlug: string, lessonId: string) => void;
@@ -230,7 +236,25 @@ interface SphereStoreContextValue {
   getOpportunityById: (id: string) => Opportunity | undefined;
   registerOrUpdateProfile: (
     input: RegisterProfileInput
-  ) => Promise<{ ok: boolean; error?: string; profile?: BuilderProfile; ipfsCid?: string; txHash?: string }>;
+  ) => Promise<{
+    ok: boolean;
+    error?: string;
+    profile?: BuilderProfile;
+    ipfsCid?: string;
+    txHash?: string;
+    paidMyrc?: number;
+    voucherApplied?: string;
+  }>;
+  renewHandle: (
+    address: string,
+    provider?: unknown | null
+  ) => Promise<{ ok: boolean; error?: string; priceMyrc?: number; newExpiry?: string; txHash?: string }>;
+  createHandleVoucher: (input: {
+    code: string;
+    label: string;
+    maxUses: number;
+    createdBy?: string;
+  }) => { ok: boolean; error?: string; voucher?: HandleVoucher };
   updateAvatar: (
     address: string,
     avatarUri: string,
@@ -305,7 +329,26 @@ interface SphereStoreContextValue {
   resetDemoState: () => void;
 }
 
-const STORAGE_KEY = "spherex-state-v6";
+const SEED_HANDLE_VOUCHERS: HandleVoucher[] = [
+  {
+    code: "TEIZA-HACK-2026",
+    label: "ASEAN Sovereign Finance Hackathon 2026",
+    remainingUses: 50,
+    maxUses: 50,
+    createdBy: "TEIZA Foundation",
+    createdAt: new Date().toISOString(),
+  },
+  {
+    code: "TVET-MY-2026",
+    label: "Malaysia TVET / MyDAC Builder Cohort",
+    remainingUses: 25,
+    maxUses: 25,
+    createdBy: "MyDAC / JPK Pilot",
+    createdAt: new Date().toISOString(),
+  },
+];
+
+const STORAGE_KEY = "spherex-state-v7";
 const HANDLE_RE = /^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$/;
 
 const INITIAL_STATE: PersistedState = {
@@ -314,6 +357,7 @@ const INITIAL_STATE: PersistedState = {
   receipts: SEED_RECEIPTS,
   hireRequests: [],
   verificationClaims: SEED_VERIFICATION_CLAIMS,
+  handleVouchers: SEED_HANDLE_VOUCHERS,
   learnProgress: {},
   nextTokenId: 210,
   nextOppId: 9,
@@ -374,6 +418,9 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
             verificationClaims: Array.isArray(parsed.verificationClaims)
               ? parsed.verificationClaims
               : SEED_VERIFICATION_CLAIMS,
+            handleVouchers: Array.isArray(parsed.handleVouchers)
+              ? parsed.handleVouchers
+              : SEED_HANDLE_VOUCHERS,
             learnProgress:
               parsed.learnProgress && typeof parsed.learnProgress === "object"
                 ? parsed.learnProgress
@@ -421,6 +468,9 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
             verificationClaims: Array.isArray(parsed.verificationClaims)
               ? parsed.verificationClaims
               : SEED_VERIFICATION_CLAIMS,
+            handleVouchers: Array.isArray(parsed.handleVouchers)
+              ? parsed.handleVouchers
+              : SEED_HANDLE_VOUCHERS,
             learnProgress:
               parsed.learnProgress && typeof parsed.learnProgress === "object"
                 ? parsed.learnProgress
@@ -587,13 +637,60 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
         return { ok: false, error: `${handle}.teiza is already registered.` };
       }
 
+      const quote = getHandleQuote(handle);
+      if (quote.reserved) {
+        return {
+          ok: false,
+          error: `${handle}.teiza is reserved for institutional governance.`,
+        };
+      }
+
       const existing = state.builders.find((b) => b.address.toLowerCase() === addrLower);
+      const isHandleChange = !existing || existing.handle.toLowerCase() !== handle;
+      let paidMyrc = 0;
+      let voucherApplied: string | undefined;
+      let nextVouchers = state.handleVouchers;
+
+      if (isHandleChange) {
+        const rawVoucher = input.voucherCode?.trim().toUpperCase();
+        if (rawVoucher) {
+          if (!quote.eligibleForVoucher) {
+            return {
+              ok: false,
+              error: "Voucher codes are only valid for 5+ character handles.",
+            };
+          }
+          const foundVoucher = state.handleVouchers.find(
+            (v) => v.code.toUpperCase() === rawVoucher && v.remainingUses > 0
+          );
+          if (!foundVoucher) {
+            return { ok: false, error: "Invalid or exhausted voucher code." };
+          }
+          voucherApplied = foundVoucher.code;
+          paidMyrc = 0;
+          nextVouchers = state.handleVouchers.map((v) =>
+            v.code.toUpperCase() === rawVoucher
+              ? { ...v, remainingUses: v.remainingUses - 1 }
+              : v
+          );
+        } else {
+          paidMyrc = quote.priceMyrc;
+        }
+      }
+
       const now = new Date().toISOString();
+      const expiryIso = isHandleChange
+        ? new Date(Date.now() + HANDLE_PRICING.periodDays * 86_400_000).toISOString()
+        : existing?.handleExpiresAt ||
+          new Date(Date.now() + HANDLE_PRICING.periodDays * 86_400_000).toISOString();
+
       const baseProfile: BuilderProfile = existing
         ? {
             ...existing,
             handle,
             did: `did:teiza:${handle}`,
+            handleExpiresAt: expiryIso,
+            handlePaidMyrc: isHandleChange ? paidMyrc : existing.handlePaidMyrc,
             displayName: input.displayName.trim() || existing.displayName,
             category: input.category ?? existing.category ?? "Engineer",
             avatarUri: input.avatarUri ?? existing.avatarUri,
@@ -615,6 +712,8 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
             category: input.category ?? "Engineer",
             address: input.address,
             did: `did:teiza:${handle}`,
+            handleExpiresAt: expiryIso,
+            handlePaidMyrc: paidMyrc,
             avatarUri: input.avatarUri,
             bio: input.bio.trim() || "Building sovereign apps and credentials on TEIZA.",
             location: input.location.trim() || "Global",
@@ -636,6 +735,7 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
             contractsDeployed: [],
             credentials: [],
             certificates: [],
+            assignedBadges: [],
             experience: [],
             endorsements: [],
             activityWeeks: new Array(112).fill(0).map((_, i) => (i > 106 ? 2 : 0)),
@@ -660,6 +760,9 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
           hourlyRateUsd: baseProfile.hourlyRateUsd ?? null,
           xHandle: baseProfile.xHandle ?? null,
           website: baseProfile.website ?? null,
+          handleExpiresAt: baseProfile.handleExpiresAt ?? null,
+          handlePaidMyrc: baseProfile.handlePaidMyrc ?? null,
+          voucherApplied: voucherApplied ?? null,
           skills: baseProfile.skills,
           certificatesCount: baseProfile.certificates.length,
           projectsCount: baseProfile.projects.length,
@@ -676,7 +779,9 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
             account: input.address,
             handle,
             metadataUri: pinned.uri,
-            isNew: !existing,
+            isNew: isHandleChange,
+            voucherCode: voucherApplied,
+            priceMyrc: paidMyrc,
           });
           txHash = chain.txHash;
         } catch {
@@ -694,10 +799,93 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
         ? state.builders.map((b) => (b.address.toLowerCase() === addrLower ? updatedProfile : b))
         : [updatedProfile, ...state.builders];
 
-      persist({ ...state, builders });
-      return { ok: true, profile: updatedProfile, ipfsCid: updatedProfile.ipfsCid, txHash };
+      persist({ ...state, builders, handleVouchers: nextVouchers });
+      return {
+        ok: true,
+        profile: updatedProfile,
+        ipfsCid: updatedProfile.ipfsCid,
+        txHash,
+        paidMyrc,
+        voucherApplied,
+      };
     },
     [state, persist]
+  );
+
+  const renewHandle = useCallback(
+    async (address: string, provider?: unknown | null) => {
+      const addrLower = address.toLowerCase();
+      const existing = state.builders.find((b) => b.address.toLowerCase() === addrLower);
+      if (!existing) {
+        return { ok: false, error: "Claim your .teiza handle first." };
+      }
+      const quote = getHandleQuote(existing.handle);
+      const baseMs = existing.handleExpiresAt
+        ? Math.max(Date.now(), new Date(existing.handleExpiresAt).getTime())
+        : Date.now();
+      const newExpiry = new Date(baseMs + HANDLE_PRICING.periodDays * 86_400_000).toISOString();
+
+      let txHash: string | undefined;
+      if (provider) {
+        try {
+          const res = await writeRenewHandle({
+            provider,
+            account: address,
+            handle: existing.handle,
+            priceMyrc: quote.priceMyrc,
+          });
+          txHash = res.txHash;
+        } catch {
+          // keep local/store renewal cleanly in demo mode
+        }
+      }
+
+      updateState((prev) => ({
+        ...prev,
+        builders: prev.builders.map((b) =>
+          b.address.toLowerCase() === addrLower
+            ? {
+                ...b,
+                handleExpiresAt: newExpiry,
+                lastTxHash: txHash ?? b.lastTxHash,
+                updatedAt: new Date().toISOString(),
+              }
+            : b
+        ),
+      }));
+
+      return { ok: true, priceMyrc: quote.priceMyrc, newExpiry, txHash };
+    },
+    [state.builders, updateState]
+  );
+
+  const createHandleVoucher = useCallback(
+    (input: { code: string; label: string; maxUses: number; createdBy?: string }) => {
+      const code = input.code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      if (code.length < 4) {
+        return { ok: false, error: "Voucher code must be at least 4 characters." };
+      }
+      if (!input.maxUses || input.maxUses < 1) {
+        return { ok: false, error: "Max uses must be at least 1." };
+      }
+      if (state.handleVouchers.some((v) => v.code.toUpperCase() === code)) {
+        return { ok: false, error: `Voucher code ${code} already exists.` };
+      }
+      const voucher: HandleVoucher = {
+        code,
+        label: input.label.trim() || "Sponsor Event Voucher",
+        remainingUses: Math.floor(input.maxUses),
+        maxUses: Math.floor(input.maxUses),
+        createdBy: input.createdBy?.trim() || "TEIZA Foundation",
+        createdAt: new Date().toISOString(),
+      };
+      updateState((prev) => ({
+        ...prev,
+        handleVouchers: [voucher, ...prev.handleVouchers],
+      }));
+      return { ok: true, voucher };
+    },
+    [state.handleVouchers, updateState]
   );
 
   const updateAvatar = useCallback(
@@ -2047,6 +2235,7 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
       receipts: state.receipts,
       hireRequests: state.hireRequests,
       verificationClaims: state.verificationClaims,
+      handleVouchers: state.handleVouchers,
       learnProgress: state.learnProgress,
       hydrated,
       markLessonComplete,
@@ -2056,6 +2245,8 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
       getCertificateById,
       getOpportunityById,
       registerOrUpdateProfile,
+      renewHandle,
+      createHandleVoucher,
       updateAvatar,
       updateAvailability,
       addPortfolioProject,
@@ -2086,6 +2277,8 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
       getCertificateById,
       getOpportunityById,
       registerOrUpdateProfile,
+      renewHandle,
+      createHandleVoucher,
       updateAvatar,
       updateAvailability,
       addPortfolioProject,

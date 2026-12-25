@@ -24,6 +24,38 @@ export const SPHEREX_IDENTITY_ABI = [
   },
   {
     type: "function",
+    name: "registerHandleWithVoucher",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "handle", type: "string" },
+      { name: "metadataUri", type: "string" },
+      { name: "voucherCode", type: "string" },
+    ],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "renewHandle",
+    stateMutability: "nonpayable",
+    inputs: [{ name: "handle", type: "string" }],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "getHandlePrice",
+    stateMutability: "view",
+    inputs: [{ name: "handle", type: "string" }],
+    outputs: [{ name: "", type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "isHandleAvailable",
+    stateMutability: "view",
+    inputs: [{ name: "handle", type: "string" }],
+    outputs: [{ name: "", type: "bool" }],
+  },
+  {
+    type: "function",
     name: "updateProfile",
     stateMutability: "nonpayable",
     inputs: [{ name: "metadataUri", type: "string" }],

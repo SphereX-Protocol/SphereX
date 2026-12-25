@@ -78,24 +78,75 @@ export async function writeRegisterOrUpdateProfile(args: {
   handle: string;
   metadataUri: string;
   isNew: boolean;
+  voucherCode?: string;
+  priceMyrc?: number;
 }): Promise<AnchorResult> {
   if (!HAS_LIVE_CONTRACTS || !SPHEREX_CONTRACTS.identity || !args.provider || !isAddress(args.account)) {
     return { mode: "ipfs-only" };
   }
   const client = getClient(args.provider, args.account);
-  const txHash = args.isNew
-    ? await client.writeContract({
-        address: SPHEREX_CONTRACTS.identity,
-        abi: SPHEREX_IDENTITY_ABI,
-        functionName: "registerHandle",
-        args: [args.handle, args.metadataUri],
-      })
-    : await client.writeContract({
-        address: SPHEREX_CONTRACTS.identity,
-        abi: SPHEREX_IDENTITY_ABI,
-        functionName: "updateProfile",
-        args: [args.metadataUri],
-      });
+  if (!args.isNew) {
+    const txHash = await client.writeContract({
+      address: SPHEREX_CONTRACTS.identity,
+      abi: SPHEREX_IDENTITY_ABI,
+      functionName: "updateProfile",
+      args: [args.metadataUri],
+    });
+    return { mode: "onchain", txHash };
+  }
+
+  if (args.voucherCode?.trim()) {
+    const txHash = await client.writeContract({
+      address: SPHEREX_CONTRACTS.identity,
+      abi: SPHEREX_IDENTITY_ABI,
+      functionName: "registerHandleWithVoucher",
+      args: [args.handle, args.metadataUri, args.voucherCode.trim().toUpperCase()],
+    });
+    return { mode: "onchain", txHash };
+  }
+
+  if (args.priceMyrc && args.priceMyrc > 0 && SPHEREX_CONTRACTS.mockMyrc && isAddress(SPHEREX_CONTRACTS.mockMyrc)) {
+    await client.writeContract({
+      address: SPHEREX_CONTRACTS.mockMyrc,
+      abi: ERC20_APPROVE_ABI,
+      functionName: "approve",
+      args: [SPHEREX_CONTRACTS.identity, parseUnits(String(args.priceMyrc), 18)],
+    });
+  }
+
+  const txHash = await client.writeContract({
+    address: SPHEREX_CONTRACTS.identity,
+    abi: SPHEREX_IDENTITY_ABI,
+    functionName: "registerHandle",
+    args: [args.handle, args.metadataUri],
+  });
+  return { mode: "onchain", txHash };
+}
+
+export async function writeRenewHandle(args: {
+  provider: unknown | null;
+  account: string;
+  handle: string;
+  priceMyrc: number;
+}): Promise<AnchorResult> {
+  if (!HAS_LIVE_CONTRACTS || !SPHEREX_CONTRACTS.identity || !args.provider || !isAddress(args.account)) {
+    return { mode: "ipfs-only" };
+  }
+  const client = getClient(args.provider, args.account);
+  if (args.priceMyrc > 0 && SPHEREX_CONTRACTS.mockMyrc && isAddress(SPHEREX_CONTRACTS.mockMyrc)) {
+    await client.writeContract({
+      address: SPHEREX_CONTRACTS.mockMyrc,
+      abi: ERC20_APPROVE_ABI,
+      functionName: "approve",
+      args: [SPHEREX_CONTRACTS.identity, parseUnits(String(args.priceMyrc), 18)],
+    });
+  }
+  const txHash = await client.writeContract({
+    address: SPHEREX_CONTRACTS.identity,
+    abi: SPHEREX_IDENTITY_ABI,
+    functionName: "renewHandle",
+    args: [args.handle],
+  });
   return { mode: "onchain", txHash };
 }
 

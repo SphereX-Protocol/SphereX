@@ -45,12 +45,14 @@ export function SponsorTab({ onToast }: SponsorTabProps) {
     opportunities,
     receipts,
     verificationClaims,
+    handleVouchers,
     createOpportunity,
     awardWinners,
     issueCertificate,
     reviewVerificationClaim,
     assignBadgeManually,
     revokeAssignedBadge,
+    createHandleVoucher,
   } = useSphereStore();
   const { address, getProvider } = useWallet();
 
@@ -72,6 +74,11 @@ export function SponsorTab({ onToast }: SponsorTabProps) {
   const [assignCitation, setAssignCitation] = useState("");
   const [assignProofUrl, setAssignProofUrl] = useState("");
   const [assignBusy, setAssignBusy] = useState(false);
+
+  // Sponsor Handle Voucher state
+  const [vCode, setVCode] = useState("");
+  const [vLabel, setVLabel] = useState("");
+  const [vMaxUses, setVMaxUses] = useState(25);
 
   // Issue Certificate Form
   const [certRecipient, setCertRecipient] = useState(builders[0]?.handle || "amira");
@@ -1111,6 +1118,87 @@ export function SponsorTab({ onToast }: SponsorTabProps) {
                   ))}
                 </tbody>
               </table>
+            </div>
+          </div>
+
+          {/* Sponsor Handle Vouchers (.teiza Coupons) */}
+          <div className="rounded-3xl bg-surface p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-semibold text-fg">
+                  Sponsor Handle Vouchers (.teiza Coupons)
+                </h2>
+                <p className="mt-0.5 text-xs text-fgMuted">
+                  Waive the 10 MYRC anti-Sybil registration fee for 5+ character handles at
+                  hackathons, TVET cohorts, and partner workshops.
+                </p>
+              </div>
+              <span className="rounded-full bg-inset px-2.5 py-1 font-mono text-[10px] text-fgSecondary">
+                {handleVouchers.length} Active
+              </span>
+            </div>
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-12">
+              <input
+                type="text"
+                placeholder="Code (e.g. KL-BUILD-2026)"
+                value={vCode}
+                onChange={(e) => setVCode(e.target.value)}
+                className="rounded-xl bg-inset px-3.5 py-2.5 font-mono text-xs uppercase text-fg outline-none placeholder:normal-case placeholder:text-fgMuted sm:col-span-3"
+              />
+              <input
+                type="text"
+                placeholder="Campaign / Event label"
+                value={vLabel}
+                onChange={(e) => setVLabel(e.target.value)}
+                className="rounded-xl bg-inset px-3.5 py-2.5 text-xs text-fg outline-none placeholder:text-fgMuted sm:col-span-5"
+              />
+              <input
+                type="number"
+                min={1}
+                value={vMaxUses}
+                onChange={(e) => setVMaxUses(Number(e.target.value))}
+                className="rounded-xl bg-inset px-3.5 py-2.5 font-mono text-xs text-fg outline-none sm:col-span-2"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const res = createHandleVoucher({
+                    code: vCode,
+                    label: vLabel,
+                    maxUses: Number(vMaxUses),
+                    createdBy: reviewerName || "TEIZA Foundation",
+                  });
+                  if (!res.ok) {
+                    onToast(res.error || "Could not create voucher", "danger");
+                    return;
+                  }
+                  setVCode("");
+                  setVLabel("");
+                  onToast(`Created voucher ${res.voucher?.code}`, "success");
+                }}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-cta px-4 py-2.5 text-xs font-medium text-ctaFg transition hover:bg-ctaHover sm:col-span-2"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Create
+              </button>
+            </div>
+
+            <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+              {handleVouchers.map((v) => (
+                <div
+                  key={v.code}
+                  className="flex items-center justify-between gap-3 rounded-2xl bg-inset px-4 py-3 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="font-mono font-semibold text-fg">{v.code}</div>
+                    <div className="truncate text-[11px] text-fgMuted">{v.label}</div>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-surface px-2.5 py-1 font-mono text-[10px] text-fgSecondary">
+                    {v.remainingUses} / {v.maxUses} left
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
         </div>
