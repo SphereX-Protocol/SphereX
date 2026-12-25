@@ -36,6 +36,7 @@ import { DottedAreaChart } from "./DottedAreaChart";
 import { PortfolioV2Sections } from "./PortfolioV2Sections";
 import { SphereXLogo } from "./SphereXLogo";
 import { ToastStack, type ToastItem } from "./ToastBanner";
+import { TvetBadge } from "./TvetBadge";
 import { useTheme } from "./useTheme";
 
 export function PublicProfilePage({ handle }: { handle: string }) {
@@ -177,6 +178,7 @@ export function PublicProfilePage({ handle }: { handle: string }) {
                       <span className="rounded-full bg-inset/90 px-2.5 py-0.5 font-mono text-[10px] text-fgSecondary">
                         {profile.category || "Engineer"}
                       </span>
+                      <TvetBadge tvet={profile.tvet} linkToVerify />
                       {reputation && (
                         <span className="rounded-full bg-inset/90 px-2.5 py-0.5 font-mono text-[10px] text-fg">
                           {reputation.rank} · {reputation.score}
@@ -212,6 +214,24 @@ export function PublicProfilePage({ handle }: { handle: string }) {
                         </span>
                       )}
                     </div>
+
+                    {profile.tvet && (
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-inset/90 px-4 py-2.5 text-xs">
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-fgSecondary">
+                          <span className="font-semibold text-fg">
+                            {profile.tvet.level} · {profile.tvet.field}
+                          </span>
+                          <span className="text-fgMuted">·</span>
+                          <span>{profile.tvet.institution}</span>
+                          <span className="font-mono text-[10px] text-fgMuted">
+                            ({profile.tvet.authority} · NOSS {profile.tvet.nossCode})
+                          </span>
+                        </div>
+                        <span className={`font-mono text-[10px] ${profile.tvet.verified ? "text-success" : "text-fgMuted"}`}>
+                          {profile.tvet.verified ? "Verified · 0B PII" : "Pending"}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
 

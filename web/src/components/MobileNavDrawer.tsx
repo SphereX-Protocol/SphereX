@@ -147,12 +147,9 @@ export function MobileNavDrawer({
                   </button>
                 </div>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOpen(false);
-                    openModal();
-                  }}
+                <Link
+                  href="/signin"
+                  onClick={() => setOpen(false)}
                   className="mt-5 flex w-full items-center justify-between rounded-2xl bg-inset px-4 py-3.5 text-left transition hover:bg-elevated"
                 >
                   <div className="flex items-center gap-3">
@@ -160,12 +157,12 @@ export function MobileNavDrawer({
                       <Wallet className="h-4 w-4" />
                     </div>
                     <div>
-                      <div className="text-xs font-medium text-fg">Connect Wallet</div>
-                      <div className="mt-0.5 text-[11px] text-fgMuted">Chain ID 36854461</div>
+                      <div className="text-xs font-medium text-fg">Sign In / Connect</div>
+                      <div className="mt-0.5 text-[11px] text-fgMuted">Email or Web3 Wallet</div>
                     </div>
                   </div>
                   <ArrowRight className="h-3.5 w-3.5 text-fgMuted" />
-                </button>
+                </Link>
               )}
 
               <div className="mt-6 space-y-2">

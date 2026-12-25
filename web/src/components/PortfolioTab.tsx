@@ -36,6 +36,7 @@ import { computeReputation } from "@/lib/reputation";
 import { BuilderAvatar } from "./BuilderAvatar";
 import { DottedAreaChart } from "./DottedAreaChart";
 import { PortfolioV2Sections } from "./PortfolioV2Sections";
+import { TvetBadge } from "./TvetBadge";
 import { useWallet } from "./WalletContext";
 
 interface PortfolioTabProps {
@@ -314,6 +315,7 @@ export function PortfolioTab({ onGoToPassport, onToast }: PortfolioTabProps) {
                 <span className="rounded-full bg-inset px-2.5 py-0.5 font-mono text-[10px] text-fgSecondary">
                   {profile.category || "Engineer"}
                 </span>
+                <TvetBadge tvet={profile.tvet} linkToVerify />
                 <span className="rounded-full bg-inset px-2.5 py-0.5 font-mono text-[10px] text-fg">
                   {reputation.rank} · {reputation.score}
                 </span>
@@ -341,6 +343,34 @@ export function PortfolioTab({ onGoToPassport, onToast }: PortfolioTabProps) {
                   </span>
                 ))}
               </div>
+
+              {profile.tvet && (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-inset px-4 py-2.5 text-xs">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-fgSecondary">
+                    <span className="font-semibold text-fg">
+                      {profile.tvet.level} · {profile.tvet.field}
+                    </span>
+                    <span className="text-fgMuted">·</span>
+                    <span>{profile.tvet.institution}</span>
+                    <span className="font-mono text-[10px] text-fgMuted">
+                      ({profile.tvet.authority} · NOSS {profile.tvet.nossCode})
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 font-mono text-[10px]">
+                    <span className={profile.tvet.verified ? "text-success" : "text-fgMuted"}>
+                      {profile.tvet.verified ? "Verified · 0B PII" : "Pending Verification"}
+                    </span>
+                    {profile.tvet.certCode && (
+                      <Link
+                        href={`/verify/${profile.tvet.certCode}`}
+                        className="text-fg underline"
+                      >
+                        Verify
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 

@@ -9,7 +9,6 @@ import {
   Moon,
   Sun,
   Trophy,
-  Wallet,
 } from "lucide-react";
 import { TEIZA_DEVNET, type TeizaNetworkStatus } from "@/lib/teiza";
 import { useSphereStore } from "@/lib/sphereStore";
@@ -169,7 +168,7 @@ function TestimonialCard({ item }: { item: Testimonial }) {
 
 export function LandingPage({ initialNetwork }: { initialNetwork: TeizaNetworkStatus | null }) {
   const { theme, toggleTheme } = useTheme();
-  const { address, isVerified, openModal } = useWallet();
+  const { address, isVerified } = useWallet();
   const { opportunities, builders, getProfileByAddress } = useSphereStore();
   const profile = getProfileByAddress(address);
 
@@ -248,7 +247,7 @@ export function LandingPage({ initialNetwork }: { initialNetwork: TeizaNetworkSt
               {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
 
-            {address ? (
+            {address && (
               <Link
                 href="/app?tab=portfolio"
                 title="Open your Portfolio"
@@ -266,22 +265,14 @@ export function LandingPage({ initialNetwork }: { initialNetwork: TeizaNetworkSt
                   }`}
                 />
               </Link>
-            ) : (
-              <button
-                type="button"
-                onClick={openModal}
-                className="hidden h-9 items-center gap-1.5 rounded-full bg-surface/80 px-3.5 text-xs font-medium text-fg transition hover:bg-elevated sm:inline-flex"
-              >
-                <Wallet className="h-3.5 w-3.5 text-fgMuted" />
-                Connect
-              </button>
             )}
 
             <Link
               href="/app"
               className="inline-flex h-9 items-center gap-1.5 rounded-full bg-cta px-4 text-xs font-semibold text-ctaFg transition hover:bg-ctaHover sm:px-5"
             >
-              Earn on TEIZA
+              Launch App
+              <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
         </div>

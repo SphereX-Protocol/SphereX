@@ -42,6 +42,9 @@ import {
   type PortfolioProject,
   type PrizeTier,
   type SoulboundCredential,
+  type TvetAuthority,
+  type TvetCredential,
+  type TvetLevel,
 } from "./types";
 
 interface PersistedState {
@@ -91,6 +94,18 @@ interface IssueCertificateInput {
   description: string;
   sponsorAddress?: string;
   learnTrackSlug?: string;
+  provider?: unknown | null;
+}
+
+interface AttachTvetInput {
+  address: string;
+  level: TvetLevel;
+  nossCode: string;
+  field: string;
+  institution: string;
+  authority: TvetAuthority;
+  serialNumber?: string;
+  verifiedByIssuer?: boolean;
   provider?: unknown | null;
 }
 
@@ -197,6 +212,9 @@ interface SphereStoreContextValue {
   issueCertificate: (
     input: IssueCertificateInput
   ) => Promise<{ ok: boolean; error?: string; certificate?: Certificate; ipfsCid?: string; txHash?: string }>;
+  attachTvetCredential: (
+    input: AttachTvetInput
+  ) => Promise<{ ok: boolean; error?: string; tvet?: TvetCredential; certificate?: Certificate; certCode?: string }>;
   submitHireRequest: (
     input: HireRequestInput
   ) => Promise<{ ok: boolean; error?: string; request?: HireRequest }>;
@@ -238,7 +256,7 @@ const INITIAL_STATE: PersistedState = {
   learnProgress: {},
   nextTokenId: 210,
   nextOppId: 9,
-  nextCertSeq: 6,
+  nextCertSeq: 10,
 };
 
 const SphereStoreContext = createContext<SphereStoreContextValue | null>(null);
@@ -297,7 +315,7 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
                 : {},
             nextTokenId: typeof parsed.nextTokenId === "number" ? parsed.nextTokenId : 210,
             nextOppId: typeof parsed.nextOppId === "number" ? parsed.nextOppId : 9,
-            nextCertSeq: typeof parsed.nextCertSeq === "number" ? parsed.nextCertSeq : 6,
+            nextCertSeq: typeof parsed.nextCertSeq === "number" ? parsed.nextCertSeq : 10,
           });
         }
       }
@@ -340,7 +358,7 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
                 : {},
             nextTokenId: typeof parsed.nextTokenId === "number" ? parsed.nextTokenId : 210,
             nextOppId: typeof parsed.nextOppId === "number" ? parsed.nextOppId : 9,
-            nextCertSeq: typeof parsed.nextCertSeq === "number" ? parsed.nextCertSeq : 6,
+            nextCertSeq: typeof parsed.nextCertSeq === "number" ? parsed.nextCertSeq : 10,
           });
         }
       })
@@ -913,6 +931,20 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
           b.handle === recipient.handle
             ? {
                 ...b,
+                tvet:
+                  input.category === "TVET" && !b.tvet
+                    ? {
+                        level: "SKM 3" as TvetLevel,
+                        nossCode: "NOSS-VERIFIED",
+                        field: input.title.trim(),
+                        institution: input.issuerName.trim() || "JPK Accredited Center",
+                        authority: "JPK" as TvetAuthority,
+                        commitmentHash: proofHash,
+                        verified: true,
+                        certCode,
+                        verifiedAt: now,
+                      }
+                    : b.tvet,
                 certificates: [certificate, ...b.certificates],
                 credentials: [cred, ...b.credentials],
                 updatedAt: now,
@@ -944,6 +976,147 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
       });
 
       return { ok: true, certificate, ipfsCid: certificate.ipfsCid, txHash };
+    },
+    [state.builders, state.nextCertSeq, state.nextTokenId, updateState]
+  );
+
+  const attachTvetCredential = useCallback(
+    async (input: AttachTvetInput) => {
+      const addrLower = input.address.toLowerCase();
+      const recipient = state.builders.find((b) => b.address.toLowerCase() === addrLower);
+      if (!recipient) {
+        return { ok: false, error: "Claim your .teiza handle first before adding a TVET badge." };
+      }
+      if (!input.nossCode.trim() || !input.field.trim() || !input.institution.trim()) {
+        return { ok: false, error: "Enter NOSS code, skill field, and training institution." };
+      }
+
+      const now = new Date().toISOString();
+      const seq = String(state.nextCertSeq).padStart(3, "0");
+      const certCode = `SX-CERT-2026-${seq}`;
+      const tokenId = state.nextTokenId;
+      const serialSalt = input.serialNumber?.trim() || Date.now().toString(36);
+      const commitmentHash = keccak256(
+        toHex(
+          `${recipient.did}|TVET|${input.level}|${input.nossCode.trim()}|${input.authority}|${serialSalt}`
+        )
+      );
+
+      const title = `TVET ${input.level} · ${input.field.trim()}`;
+      const issuerName = `${input.authority} · ${input.institution.trim()}`;
+      const description = `${input.level} credential in ${input.field.trim()} under NOSS ${input.nossCode.trim()} issued by ${input.institution.trim()} (${input.authority}). Raw serial hashed locally — 0 bytes PII on-chain.`;
+
+      const pinned = await pinJson(
+        {
+          "@context": ["https://www.w3.org/2018/credentials/v1"],
+          type: ["VerifiableCredential", "MalaysiaTVETCredential"],
+          certCode,
+          tokenId,
+          title,
+          level: input.level,
+          nossCode: input.nossCode.trim(),
+          field: input.field.trim(),
+          institution: input.institution.trim(),
+          authority: input.authority,
+          verified: Boolean(input.verifiedByIssuer),
+          commitmentHash,
+          credentialSubject: {
+            id: recipient.did,
+            handle: `${recipient.handle}.teiza`,
+          },
+          issuanceDate: now,
+        },
+        `${certCode}-tvet.json`
+      );
+
+      let txHash: string | undefined;
+      if (pinned.uri && input.provider && input.verifiedByIssuer) {
+        try {
+          const res = await writeIssueCertificate({
+            provider: input.provider,
+            account: input.address,
+            recipient: recipient.address,
+            title,
+            issuerOrg: issuerName,
+            metadataUri: pinned.uri,
+            proofHash: commitmentHash,
+          });
+          txHash = res.txHash;
+        } catch {
+          // keep IPFS pin even if wallet cancels tx
+        }
+      }
+
+      const tvet: TvetCredential = {
+        level: input.level,
+        nossCode: input.nossCode.trim().toUpperCase(),
+        field: input.field.trim(),
+        institution: input.institution.trim(),
+        authority: input.authority,
+        commitmentHash,
+        verified: Boolean(input.verifiedByIssuer),
+        certCode,
+        verifiedAt: now,
+      };
+
+      const certificate: Certificate = {
+        id: `cert-${tokenId}`,
+        certCode,
+        tokenId,
+        title,
+        category: "TVET",
+        recipientHandle: recipient.handle,
+        recipientName: recipient.displayName,
+        recipientDid: recipient.did,
+        recipientAddress: recipient.address,
+        issuerName,
+        issuerVerified: Boolean(input.verifiedByIssuer),
+        description,
+        ipfsCid: pinned.cid || "bafkreitvetpending",
+        proofHash: commitmentHash,
+        txHash,
+        issuedAt: now,
+      };
+
+      const cred: SoulboundCredential = {
+        id: `cred-${tokenId}`,
+        tokenId,
+        kind: "certificate",
+        title,
+        issuer: issuerName,
+        refId: certCode,
+        awardAmount: 0,
+        assetSymbol: "CERT",
+        proofHash: commitmentHash,
+        issuedAt: now,
+        locked: true,
+      };
+
+      updateState((prev) => ({
+        ...prev,
+        builders: prev.builders.map((b) =>
+          b.address.toLowerCase() === addrLower
+            ? {
+                ...b,
+                tvet,
+                tier: input.verifiedByIssuer && b.tier < 1 ? 1 : b.tier,
+                credentialCommitment:
+                  input.verifiedByIssuer && !b.credentialCommitment
+                    ? commitmentHash
+                    : b.credentialCommitment,
+                issuerLabel:
+                  input.verifiedByIssuer && !b.issuerLabel ? issuerName : b.issuerLabel,
+                certificates: [certificate, ...b.certificates],
+                credentials: [cred, ...b.credentials],
+                updatedAt: now,
+              }
+            : b
+        ),
+        nextTokenId: tokenId + 1,
+        nextCertSeq: prev.nextCertSeq + 1,
+      }));
+
+      return { ok: true, tvet, certificate, certCode };
     },
     [state.builders, state.nextCertSeq, state.nextTokenId, updateState]
   );
@@ -1417,6 +1590,7 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
       addExperience,
       addEndorsement,
       issueCertificate,
+      attachTvetCredential,
       submitHireRequest,
       attestBuilderTier,
       createOpportunity,
@@ -1441,6 +1615,7 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
       addExperience,
       addEndorsement,
       issueCertificate,
+      attachTvetCredential,
       submitHireRequest,
       attestBuilderTier,
       createOpportunity,

@@ -14,12 +14,16 @@ import {
 } from "@/lib/types";
 import { computeReputation } from "@/lib/reputation";
 import { BuilderAvatar } from "./BuilderAvatar";
+import { TvetBadge } from "./TvetBadge";
 
 export function BuildersTab() {
   const { builders } = useSphereStore();
   const [query, setQuery] = useState("");
   const [tierFilter, setTierFilter] = useState<"all" | ComplianceTier>("all");
   const [categoryFilter, setCategoryFilter] = useState<"all" | BuilderCategory>("all");
+  const [tvetOnly, setTvetOnly] = useState(false);
+
+  const tvetCount = useMemo(() => builders.filter((b) => Boolean(b.tvet)).length, [builders]);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -36,17 +40,20 @@ export function BuildersTab() {
       .filter((b) => {
         if (tierFilter !== "all" && b.tier !== tierFilter) return false;
         if (categoryFilter !== "all" && (b.category || "Engineer") !== categoryFilter) return false;
+        if (tvetOnly && !b.tvet) return false;
         if (!q) return true;
         return (
           b.handle.toLowerCase().includes(q) ||
           b.displayName.toLowerCase().includes(q) ||
           (b.category || "").toLowerCase().includes(q) ||
+          (b.tvet?.level || "").toLowerCase().includes(q) ||
+          (b.tvet?.field || "").toLowerCase().includes(q) ||
           b.location.toLowerCase().includes(q) ||
           b.skills.some((s) => s.toLowerCase().includes(q))
         );
       })
       .sort((a, b) => b.totalEarnedUsd - a.totalEarnedUsd);
-  }, [builders, query, tierFilter, categoryFilter]);
+  }, [builders, query, tierFilter, categoryFilter, tvetOnly]);
 
   return (
     <div className="space-y-6">
@@ -88,6 +95,17 @@ export function BuildersTab() {
                 {t === "all" ? "All Tiers" : TIER_META[t].short}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => setTvetOnly((prev) => !prev)}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+                tvetOnly
+                  ? "bg-cta text-ctaFg"
+                  : "bg-inset text-fgSecondary hover:bg-elevated hover:text-fg"
+              }`}
+            >
+              TVET Certified ({tvetCount})
+            </button>
           </div>
         </div>
 
@@ -129,11 +147,12 @@ export function BuildersTab() {
           >
             <div>
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <span className="font-mono text-[11px] text-fgMuted">#{idx + 1}</span>
                   <span className="rounded-md bg-inset px-2 py-0.5 text-[10px] font-medium text-fgSecondary">
                     {b.category || "Engineer"}
                   </span>
+                  <TvetBadge tvet={b.tvet} compact />
                 </div>
                 <span
                   className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[9px] font-medium uppercase ${

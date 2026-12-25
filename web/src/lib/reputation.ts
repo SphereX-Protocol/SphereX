@@ -1,4 +1,4 @@
-import type { Achievement, BuilderProfile } from "./types";
+import { TVET_LEVEL_META, type Achievement, type BuilderProfile } from "./types";
 
 export interface ReputationBreakdown {
   earnings: number;
@@ -20,7 +20,8 @@ export function computeReputation(profile: BuilderProfile): ReputationSummary {
   const earnings = Math.min(260, Math.round((profile.totalEarnedUsd / 40_000) * 260));
   const credentials = Math.min(180, profile.credentials.length * 45);
   const projects = Math.min(160, profile.projects.length * 55 + profile.contractsDeployed.length * 25);
-  const certificates = Math.min(180, (profile.certificates?.length ?? 0) * 75);
+  const tvetBonus = profile.tvet ? TVET_LEVEL_META[profile.tvet.level].repBonus : 0;
+  const certificates = Math.min(220, (profile.certificates?.length ?? 0) * 75 + tvetBonus);
   const endorsements = Math.min(100, (profile.endorsements?.length ?? 0) * 35);
   const tier = profile.tier === 2 ? 120 : profile.tier === 1 ? 65 : 20;
 
@@ -122,6 +123,22 @@ export function computeAchievements(profile: BuilderProfile): Achievement[] {
       unlocked: scholarCerts >= 1,
       progress: Math.min(1, scholarCerts),
       target: 1,
+    },
+    {
+      id: "ach-tvet",
+      code: "TVET",
+      title: "TVET Certified",
+      description:
+        "Verified Malaysian TVET skills credential (SKM / DKM / DLKM under JPK, MQA, or MTUN).",
+      tier:
+        profile.tvet &&
+        (profile.tvet.level === "DKM (L4)" || profile.tvet.level === "DLKM (L5)")
+          ? "gold"
+          : "silver",
+      unlocked: Boolean(profile.tvet),
+      progress: profile.tvet ? 1 : 0,
+      target: 1,
+      unlockedAt: profile.tvet?.verifiedAt,
     },
     {
       id: "ach-sovra",

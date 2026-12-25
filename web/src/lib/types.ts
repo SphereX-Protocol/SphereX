@@ -56,7 +56,67 @@ export type CertificateCategory =
   | "Bootcamp"
   | "Certification"
   | "Security Audit"
-  | "e-Residency";
+  | "e-Residency"
+  | "TVET";
+
+export type TvetLevel = "SKM 1" | "SKM 2" | "SKM 3" | "DKM (L4)" | "DLKM (L5)";
+export type TvetAuthority = "JPK" | "MQA" | "MTUN";
+
+export const TVET_LEVELS: TvetLevel[] = [
+  "SKM 1",
+  "SKM 2",
+  "SKM 3",
+  "DKM (L4)",
+  "DLKM (L5)",
+];
+
+export const TVET_LEVEL_META: Record<
+  TvetLevel,
+  { short: string; label: string; mqf: string; repBonus: number }
+> = {
+  "SKM 1": {
+    short: "SKM 1",
+    label: "Sijil Kemahiran Malaysia (Level 1)",
+    mqf: "MQF Level 1",
+    repBonus: 50,
+  },
+  "SKM 2": {
+    short: "SKM 2",
+    label: "Sijil Kemahiran Malaysia (Level 2)",
+    mqf: "MQF Level 2",
+    repBonus: 50,
+  },
+  "SKM 3": {
+    short: "SKM 3",
+    label: "Sijil Kemahiran Malaysia (Level 3)",
+    mqf: "MQF Level 3",
+    repBonus: 50,
+  },
+  "DKM (L4)": {
+    short: "DKM L4",
+    label: "Diploma Kemahiran Malaysia (Level 4)",
+    mqf: "MQF Level 4",
+    repBonus: 75,
+  },
+  "DLKM (L5)": {
+    short: "DLKM L5",
+    label: "Diploma Lanjutan Kemahiran Malaysia (Level 5)",
+    mqf: "MQF Level 5",
+    repBonus: 100,
+  },
+};
+
+export interface TvetCredential {
+  level: TvetLevel;
+  nossCode: string;
+  field: string;
+  institution: string;
+  authority: TvetAuthority;
+  commitmentHash: string;
+  verified: boolean;
+  certCode?: string;
+  verifiedAt: string;
+}
 
 export interface SoulboundCredential {
   id: string;
@@ -200,6 +260,7 @@ export interface BuilderProfile {
   xHandle?: string;
   website?: string;
   tier: ComplianceTier;
+  tvet?: TvetCredential;
   credentialCommitment?: string;
   issuerLabel?: string;
   totalEarnedUsd: number;

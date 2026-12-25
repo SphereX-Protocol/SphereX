@@ -10,6 +10,7 @@ import {
   Database,
   Download,
   ExternalLink,
+  GraduationCap,
   Lock,
   Settings,
   ShieldCheck,
@@ -21,12 +22,15 @@ import { TEIZA_DEVNET } from "@/lib/teiza";
 import {
   BUILDER_CATEGORIES,
   TIER_META,
+  TVET_LEVELS,
   fmtNumber,
   fmtUsd,
   shortAddr,
   shortCid,
   type BuilderCategory,
   type ComplianceTier,
+  type TvetAuthority,
+  type TvetLevel,
 } from "@/lib/types";
 import { BuilderAvatar } from "./BuilderAvatar";
 import { useWallet } from "./WalletContext";
@@ -43,7 +47,13 @@ const ISSUER_OPTIONS = [
 
 export function PassportTab({ onToast }: PassportTabProps) {
   const { address, account, openModal, getProvider } = useWallet();
-  const { getProfileByAddress, registerOrUpdateProfile, updateAvatar, attestBuilderTier } = useSphereStore();
+  const {
+    getProfileByAddress,
+    registerOrUpdateProfile,
+    updateAvatar,
+    attestBuilderTier,
+    attachTvetCredential,
+  } = useSphereStore();
 
   const profile = getProfileByAddress(address);
   const pfpRef = useRef<HTMLInputElement>(null);
@@ -58,6 +68,17 @@ export function PassportTab({ onToast }: PassportTabProps) {
   const [saving, setSaving] = useState(false);
   const [uploadingPfp, setUploadingPfp] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  // TVET Malaysia credential form
+  const [showTvetForm, setShowTvetForm] = useState(false);
+  const [tvetLevel, setTvetLevel] = useState<TvetLevel>("DKM (L4)");
+  const [tvetAuthority, setTvetAuthority] = useState<TvetAuthority>("JPK");
+  const [tvetNoss, setTvetNoss] = useState("");
+  const [tvetField, setTvetField] = useState("");
+  const [tvetInstitution, setTvetInstitution] = useState("");
+  const [tvetSerial, setTvetSerial] = useState("");
+  const [tvetIssuerVerified, setTvetIssuerVerified] = useState(true);
+  const [savingTvet, setSavingTvet] = useState(false);
 
   useEffect(() => {
     if (profile) {
@@ -195,6 +216,36 @@ export function PassportTab({ onToast }: PassportTabProps) {
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
     onToast("Copied shareable portfolio URL", "info");
+  }
+
+  async function handleSaveTvet() {
+    if (!address) return;
+    setSavingTvet(true);
+    try {
+      const res = await attachTvetCredential({
+        address,
+        level: tvetLevel,
+        nossCode: tvetNoss,
+        field: tvetField,
+        institution: tvetInstitution,
+        authority: tvetAuthority,
+        serialNumber: tvetSerial,
+        verifiedByIssuer: tvetIssuerVerified,
+        provider: getProvider(),
+      });
+      if (!res.ok) {
+        onToast(res.error || "Could not attach TVET credential", "danger");
+        return;
+      }
+      onToast(
+        `TVET ${tvetLevel} badge pinned to IPFS (${res.certCode}) · 0 bytes PII on-chain`,
+        "success"
+      );
+      setShowTvetForm(false);
+      setTvetSerial("");
+    } finally {
+      setSavingTvet(false);
+    }
   }
 
   return (
@@ -510,6 +561,132 @@ export function PassportTab({ onToast }: PassportTabProps) {
                 );
               })}
             </div>
+          </div>
+
+          {/* TVET Malaysia Credential Card */}
+          <div className="rounded-3xl bg-surface p-6">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <GraduationCap className="h-4 w-4 text-fg" />
+                <h2 className="text-base font-semibold text-fg">TVET Malaysia Badge</h2>
+              </div>
+              {profile?.tvet && (
+                <button
+                  type="button"
+                  onClick={() => setShowTvetForm((prev) => !prev)}
+                  className="text-[11px] font-medium text-fgSecondary hover:text-fg"
+                >
+                  {showTvetForm ? "Cancel" : "Update"}
+                </button>
+              )}
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-fgSecondary">
+              Attach your Malaysian <strong className="text-fg">SKM / DKM / DLKM</strong> skills
+              certificate (JPK, MQA, or MTUN). Your cert serial is hashed locally with{" "}
+              <span className="font-mono text-fg">keccak256</span> — zero raw ID stored on-chain.
+            </p>
+
+            {profile?.tvet && !showTvetForm ? (
+              <div className="mt-4 space-y-2 rounded-2xl bg-inset p-4 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-fg">
+                    {profile.tvet.level} · {profile.tvet.field}
+                  </span>
+                  <span className={`font-mono text-[10px] ${profile.tvet.verified ? "text-success" : "text-fgMuted"}`}>
+                    {profile.tvet.verified ? "Verified" : "Pending"}
+                  </span>
+                </div>
+                <div className="text-[11px] text-fgMuted">
+                  {profile.tvet.institution} · {profile.tvet.authority} · NOSS {profile.tvet.nossCode}
+                </div>
+                {profile.tvet.certCode && (
+                  <Link
+                    href={`/verify/${profile.tvet.certCode}`}
+                    className="inline-flex items-center gap-1 pt-1 font-mono text-[10px] text-fg underline"
+                  >
+                    Verify {profile.tvet.certCode}
+                    <ExternalLink className="h-3 w-3" />
+                  </Link>
+                )}
+              </div>
+            ) : (
+              <div className="mt-4 space-y-2.5">
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    aria-label="TVET level"
+                    value={tvetLevel}
+                    onChange={(e) => setTvetLevel(e.target.value as TvetLevel)}
+                    className="rounded-xl bg-inset px-3 py-2.5 text-xs text-fg outline-none"
+                  >
+                    {TVET_LEVELS.map((lvl) => (
+                      <option key={lvl} value={lvl}>
+                        {lvl}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="TVET authority"
+                    value={tvetAuthority}
+                    onChange={(e) => setTvetAuthority(e.target.value as TvetAuthority)}
+                    className="rounded-xl bg-inset px-3 py-2.5 text-xs text-fg outline-none"
+                  >
+                    <option value="JPK">JPK (KESUMA)</option>
+                    <option value="MQA">MQA (MOHE)</option>
+                    <option value="MTUN">MTUN / UniKL</option>
+                  </select>
+                </div>
+                <input
+                  type="text"
+                  placeholder="NOSS Code (e.g. IT-058-4:2014)"
+                  value={tvetNoss}
+                  onChange={(e) => setTvetNoss(e.target.value)}
+                  className="w-full rounded-xl bg-inset px-3.5 py-2.5 font-mono text-xs text-fg outline-none placeholder:text-fgMuted"
+                />
+                <input
+                  type="text"
+                  placeholder="Skill Field (e.g. Computer Systems / UI Design)"
+                  value={tvetField}
+                  onChange={(e) => setTvetField(e.target.value)}
+                  className="w-full rounded-xl bg-inset px-3.5 py-2.5 text-xs text-fg outline-none placeholder:text-fgMuted"
+                />
+                <input
+                  type="text"
+                  placeholder="Institution (e.g. Politeknik / ILP / UniKL)"
+                  value={tvetInstitution}
+                  onChange={(e) => setTvetInstitution(e.target.value)}
+                  className="w-full rounded-xl bg-inset px-3.5 py-2.5 text-xs text-fg outline-none placeholder:text-fgMuted"
+                />
+                <input
+                  type="text"
+                  placeholder="Cert Serial (optional, hashed locally — never stored)"
+                  value={tvetSerial}
+                  onChange={(e) => setTvetSerial(e.target.value)}
+                  className="w-full rounded-xl bg-inset px-3.5 py-2.5 font-mono text-xs text-fg outline-none placeholder:text-fgMuted"
+                />
+                <label className="flex cursor-pointer items-center gap-2 px-1 text-[11px] text-fgSecondary">
+                  <input
+                    type="checkbox"
+                    checked={tvetIssuerVerified}
+                    onChange={(e) => setTvetIssuerVerified(e.target.checked)}
+                    className="rounded"
+                  />
+                  <span>Pilot JPK / MyDAC Verified (auto-qualifies Tier 1 SSDID)</span>
+                </label>
+                <button
+                  type="button"
+                  disabled={!profile || savingTvet}
+                  onClick={handleSaveTvet}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-cta py-2.5 text-xs font-medium text-ctaFg transition hover:bg-ctaHover disabled:opacity-50"
+                >
+                  <GraduationCap className="h-3.5 w-3.5" />
+                  {savingTvet
+                    ? "Pinning TVET Badge…"
+                    : profile
+                      ? "Mint TVET Profile Badge"
+                      : "Claim .teiza Handle First"}
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="rounded-3xl bg-surface p-6">

@@ -30,7 +30,7 @@ export function Header({
   networkOk,
   blockNumber,
 }: HeaderProps) {
-  const { address, isVerified, isWatchOnly, openModal } = useWallet();
+  const { address, isVerified, isWatchOnly } = useWallet();
   const { opportunities, getProfileByAddress } = useSphereStore();
   const profile = getProfileByAddress(address);
   const openCount = opportunities.filter((o) => o.status === "open").length;
@@ -115,41 +115,40 @@ export function Header({
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
 
-          <button
-            type="button"
-            onClick={() => (address ? onSelectTab("portfolio") : openModal())}
-            title={address ? "View your Portfolio" : "Connect wallet"}
-            className={`inline-flex h-9 items-center gap-2 rounded-lg text-xs font-medium transition ${
-              address
-                ? activeTab === "portfolio"
-                  ? "bg-elevated pl-1.5 pr-3 text-fg"
-                  : "bg-surface pl-1.5 pr-3 text-fg hover:bg-elevated"
-                : "bg-cta px-4 text-ctaFg hover:bg-ctaHover"
-            }`}
-          >
-            {address ? (
-              <>
-                <BuilderAvatar
-                  seed={profile?.handle || address}
-                  avatarUri={profile?.avatarUri}
-                  size="sm"
-                />
-                <span className="hidden sm:inline">
-                  {profile ? `${profile.handle}.teiza` : shortAddr(address)}
-                </span>
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    isVerified ? "bg-success" : isWatchOnly ? "bg-fgMuted" : "bg-fgSecondary"
-                  }`}
-                />
-              </>
-            ) : (
-              <>
-                <Wallet className="h-3.5 w-3.5" />
-                <span>Connect</span>
-              </>
-            )}
-          </button>
+          {address ? (
+            <button
+              type="button"
+              onClick={() => onSelectTab("portfolio")}
+              title="View your Portfolio"
+              className={`inline-flex h-9 items-center gap-2 rounded-lg pl-1.5 pr-3 text-xs font-medium transition ${
+                activeTab === "portfolio"
+                  ? "bg-elevated text-fg"
+                  : "bg-surface text-fg hover:bg-elevated"
+              }`}
+            >
+              <BuilderAvatar
+                seed={profile?.handle || address}
+                avatarUri={profile?.avatarUri}
+                size="sm"
+              />
+              <span className="hidden sm:inline">
+                {profile ? `${profile.handle}.teiza` : shortAddr(address)}
+              </span>
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  isVerified ? "bg-success" : isWatchOnly ? "bg-fgMuted" : "bg-fgSecondary"
+                }`}
+              />
+            </button>
+          ) : (
+            <Link
+              href={`/signin?next=${encodeURIComponent(activeTab === "earn" ? "/app" : `/app?tab=${activeTab}`)}`}
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-cta px-4 text-xs font-semibold text-ctaFg transition hover:bg-ctaHover"
+            >
+              <Wallet className="h-3.5 w-3.5" />
+              <span>Sign In</span>
+            </Link>
+          )}
         </div>
       </div>
     </header>

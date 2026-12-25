@@ -34,6 +34,7 @@ interface VerifiedSession {
 interface WalletContextValue {
   wallets: DiscoveredWallet[];
   address: string | null;
+  email: string | null;
   chainId: number | null;
   walletName: string | null;
   isWatchOnly: boolean;
@@ -45,7 +46,8 @@ interface WalletContextValue {
   modalOpen: boolean;
   openModal: () => void;
   closeModal: () => void;
-  connectWallet: (wallet?: DiscoveredWallet) => Promise<void>;
+  connectWallet: (wallet?: DiscoveredWallet) => Promise<boolean>;
+  signInWithEmail: (address: string, email: string, verifiedAt: string) => void;
   watchAddress: (addr: string) => void;
   disconnect: () => void;
   switchToTeiza: () => Promise<void>;
@@ -56,12 +58,14 @@ interface WalletContextValue {
 
 const SESSION_KEY = "spherex-session-v1";
 const WATCH_KEY = "spherex-watch-v1";
+const EMAIL_KEY = "spherex-email-v1";
 
 const WalletContext = createContext<WalletContextValue | null>(null);
 
 export function WalletProvider({ children }: { children: ReactNode }) {
   const [wallets, setWallets] = useState<DiscoveredWallet[]>([]);
   const [address, setAddress] = useState<string | null>(null);
+  const [email, setEmail] = useState<string | null>(null);
   const [chainId, setChainId] = useState<number | null>(null);
   const [walletName, setWalletName] = useState<string | null>(null);
   const [isWatchOnly, setIsWatchOnly] = useState(false);
@@ -108,6 +112,18 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     try {
       const savedSession = localStorage.getItem(SESSION_KEY);
       if (savedSession) setSession(JSON.parse(savedSession) as VerifiedSession);
+      const savedEmail = localStorage.getItem(EMAIL_KEY);
+      if (savedEmail) {
+        const parsedEmail = JSON.parse(savedEmail) as { email?: string; address?: string };
+        if (parsedEmail.email && parsedEmail.address && isAddress(parsedEmail.address)) {
+          setEmail(parsedEmail.email);
+          setAddress(parsedEmail.address);
+          setChainId(TEIZA_DEVNET.chainId);
+          setIsWatchOnly(false);
+          setWalletName("Email Account");
+          return;
+        }
+      }
       const savedWatch = localStorage.getItem(WATCH_KEY);
       if (savedWatch && isAddress(savedWatch)) {
         setAddress(savedWatch);
@@ -217,7 +233,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         setError(
           "No browser wallet detected. Install MetaMask or Rabby, or preview any 0x / .teiza address below."
         );
-        return;
+        return false;
       }
 
       setBusy("connect");
@@ -230,26 +246,50 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
         try {
           localStorage.removeItem(WATCH_KEY);
+          localStorage.removeItem(EMAIL_KEY);
         } catch {
           // ignore
         }
 
         attachProviderListeners(injected);
         setAddress(addr);
+        setEmail(null);
         setIsWatchOnly(false);
         setWalletName(chosen?.name ?? "Browser Wallet");
 
         const cidHex = (await injected.request({ method: "eth_chainId" })) as string;
         setChainId(parseInt(cidHex, 16));
         setModalOpen(false);
+        return true;
       } catch (err) {
         setError(err instanceof Error ? err.message : "Connection cancelled");
+        return false;
       } finally {
         setBusy(null);
       }
     },
     [attachProviderListeners]
   );
+
+  const signInWithEmail = useCallback((addr: string, userEmail: string, verifiedAt: string) => {
+    activeProviderRef.current = null;
+    setError(null);
+    setAddress(addr);
+    setEmail(userEmail);
+    setChainId(TEIZA_DEVNET.chainId);
+    setIsWatchOnly(false);
+    setWalletName("Email Account");
+    const nextSession: VerifiedSession = { address: addr, verifiedAt };
+    setSession(nextSession);
+    try {
+      localStorage.removeItem(WATCH_KEY);
+      localStorage.setItem(EMAIL_KEY, JSON.stringify({ email: userEmail, address: addr }));
+      localStorage.setItem(SESSION_KEY, JSON.stringify(nextSession));
+    } catch {
+      // ignore
+    }
+    setModalOpen(false);
+  }, []);
 
   const watchAddress = useCallback((raw: string) => {
     setError(null);
@@ -331,6 +371,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const disconnect = useCallback(() => {
     activeProviderRef.current = null;
     setAddress(null);
+    setEmail(null);
     setChainId(null);
     setWalletName(null);
     setIsWatchOnly(false);
@@ -338,6 +379,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setError(null);
     try {
       localStorage.removeItem(WATCH_KEY);
+      localStorage.removeItem(EMAIL_KEY);
       localStorage.removeItem(SESSION_KEY);
     } catch {
       // ignore
@@ -355,6 +397,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       value={{
         wallets,
         address,
+        email,
         chainId,
         walletName,
         isWatchOnly,
@@ -370,6 +413,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         },
         closeModal: () => setModalOpen(false),
         connectWallet,
+        signInWithEmail,
         watchAddress,
         disconnect,
         switchToTeiza,

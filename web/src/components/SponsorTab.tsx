@@ -452,6 +452,7 @@ export function SponsorTab({ onToast }: SponsorTabProps) {
               <option value="Bootcamp">Bootcamp</option>
               <option value="Security Audit">Security Audit</option>
               <option value="e-Residency">e-Residency</option>
+              <option value="TVET">TVET (SKM / DKM / DLKM)</option>
             </select>
           </div>
           <div>

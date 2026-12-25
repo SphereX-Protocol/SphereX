@@ -117,6 +117,10 @@ const FAQS = [
     a: "In Islamic commercial law, Ju'alah is a reward-for-deliverable promise — just like a bounty or hackathon prize. Locked sponsor funds sit in strict isolation with 0% DeFi yield or staking, making them compliant for Shariah-certified assets like MYRC and institutional teams.",
   },
   {
+    q: "How do Malaysian TVET certificates (SKM / DKM / DLKM) work on SphereX?",
+    a: "TVET graduates can add their JPK, MQA, or MTUN skills certification (SKM 1–3, DKM L4, or DLKM L5) from the Passport tab. Certificate serial numbers are hashed locally with keccak256 (0 bytes raw PII on-chain), pinned as a verifiable W3C credential to IPFS, displayed as a TVET badge on your profile and directory card, and earn a Reputation Score boost (+50 to +100). Accredited issuers can also mint verified TVET certificates directly from the Sponsor Console.",
+  },
+  {
     q: "Where are my avatar, project metadata, and submissions stored?",
     a: "Profile manifests, uploaded avatars, shipped project metadata, and endorsements are pinned to IPFS with content-addressed CIDv1 links, while your .teiza handle, tier commitment, Soulbound credentials, and payout receipts live on TEIZA.",
   },

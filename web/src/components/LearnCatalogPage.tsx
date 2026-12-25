@@ -283,6 +283,11 @@ export function LearnCatalogPage() {
                         <span className="rounded-full bg-inset px-2.5 py-0.5 font-mono text-[10px] text-fgMuted">
                           {track.level}
                         </span>
+                        {(track.level === "Beginner" || track.level === "All Levels") && (
+                          <span className="rounded-full bg-inset px-2.5 py-0.5 font-mono text-[10px] text-fgSecondary">
+                            TVET Upskilling
+                          </span>
+                        )}
                       </div>
 
                       {isCertified ? (
