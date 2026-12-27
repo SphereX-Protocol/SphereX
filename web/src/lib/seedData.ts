@@ -1224,6 +1224,7 @@ export const SEED_OPPORTUNITIES: Opportunity[] = [
       },
     ],
     isZeroYield: true,
+    shariahCompliant: true,
     createdAt: isoDaysAgo(10),
   },
   {
@@ -1289,6 +1290,7 @@ export const SEED_OPPORTUNITIES: Opportunity[] = [
       },
     ],
     isZeroYield: true,
+    shariahCompliant: true,
     createdAt: isoDaysAgo(8),
   },
   {
@@ -1320,6 +1322,7 @@ export const SEED_OPPORTUNITIES: Opportunity[] = [
     ],
     submissions: [],
     isZeroYield: true,
+    shariahCompliant: true,
     createdAt: isoDaysAgo(5),
   },
   {
@@ -1348,6 +1351,7 @@ export const SEED_OPPORTUNITIES: Opportunity[] = [
     prizeTiers: [{ rank: "Grant Recipient", amount: 12_000 }],
     submissions: [],
     isZeroYield: true,
+    shariahCompliant: false,
     createdAt: isoDaysAgo(6),
   },
   {
@@ -1391,6 +1395,7 @@ export const SEED_OPPORTUNITIES: Opportunity[] = [
       },
     ],
     isZeroYield: true,
+    shariahCompliant: true,
     createdAt: isoDaysAgo(12),
   },
   {
@@ -1421,6 +1426,7 @@ export const SEED_OPPORTUNITIES: Opportunity[] = [
     ],
     submissions: [],
     isZeroYield: true,
+    shariahCompliant: false,
     createdAt: isoDaysAgo(4),
   },
   {
@@ -1463,6 +1469,7 @@ export const SEED_OPPORTUNITIES: Opportunity[] = [
       },
     ],
     isZeroYield: true,
+    shariahCompliant: false,
     createdAt: isoDaysAgo(7),
   },
   {
@@ -1494,6 +1501,7 @@ export const SEED_OPPORTUNITIES: Opportunity[] = [
     ],
     submissions: [],
     isZeroYield: true,
+    shariahCompliant: true,
     createdAt: isoDaysAgo(3),
   },
   {
@@ -1547,6 +1555,7 @@ export const SEED_OPPORTUNITIES: Opportunity[] = [
     ],
     submissions: [],
     isZeroYield: true,
+    shariahCompliant: false,
     createdAt: isoDaysAgo(2),
   },
 ];

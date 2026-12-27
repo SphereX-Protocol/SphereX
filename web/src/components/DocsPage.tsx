@@ -798,7 +798,10 @@ export function DocsPage() {
               is a reward-for-deliverable promise, a natural match for bounties and hackathons.
               Locked pools earn strictly zero speculative yield, fitting Shariah-certified assets
               like <strong className="text-fg">MYRC</strong>, <strong className="text-fg">MyDAC</strong>,
-              and institutional procurement rules.
+              and institutional procurement rules. SphereX supports{" "}
+              <strong className="text-fg">both</strong> open global Web3 sponsors and
+              Shariah-compliant (<strong className="text-fg">Ju&apos;alah</strong> / MYRC)
+              institutions, with optional per-listing Shariah compliance tagging.
             </p>
 
             <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

@@ -41,7 +41,7 @@ export const en = {
   "landing.orLaunchApp": "or launch SphereX App →",
 
   // Earn
-  "earn.eyebrow": "Zero-Yield Ju'alah Escrow",
+  "earn.eyebrow": "Open & Shariah-Ready Escrow",
   "earn.title": "Bounties, Hackathons & Grants",
   "earn.subtitle": "Ship on TEIZA Devnet (36854461), earn MYRC, TEIZA, or USDC, and mint permanently locked ERC-5192 Proof-of-Work credentials straight to your .teiza passport.",
   "earn.activePools": "Active Prize Pools",

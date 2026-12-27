@@ -36,7 +36,7 @@ export const BADGE_CATALOG: BadgeCatalogItem[] = [
   {
     id: "ach-jualah",
     code: "JUALAH",
-    title: "Ju'alah Earner",
+    title: "Bounty Earner",
     description: "Completed a bounty, hackathon, or grant with zero-yield escrow payout.",
     criteria: "Complete 1 escrowed listing payout on SphereX.",
     tier: "silver",

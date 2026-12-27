@@ -339,7 +339,7 @@ export function OpportunityDetailPage({
                         {opp.status}
                       </span>
                       <span className="rounded-full bg-inset px-2.5 py-0.5 font-mono text-[10px] text-fgSecondary">
-                        Ju&apos;alah · 0% Yield
+                        {opp.shariahCompliant ? "Shariah · Ju'alah · 0% Yield" : "Zero-Yield Escrow"}
                       </span>
                       {opp.minTier > 0 && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-elevated px-2.5 py-0.5 font-mono text-[10px] text-fg">
@@ -521,7 +521,9 @@ export function OpportunityDetailPage({
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-fgMuted">Escrow Type</span>
-                    <span className="text-success">Ju&apos;alah (0% Yield)</span>
+                    <span className="text-success">
+                      {opp.shariahCompliant ? "Shariah · Ju'alah (0% Yield)" : "Zero-Yield Escrow"}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-fgMuted">Min Tier</span>
@@ -722,7 +724,7 @@ export function OpportunityDetailPage({
                       </div>
                       <p className="mt-2.5 text-xs leading-relaxed text-fgSecondary sm:text-sm">
                         {opp.sponsorBio ||
-                          `${opp.sponsorName} funds zero-yield Ju'alah bounties, hackathons, and grants on TEIZA via SphereXBountyEscrow.sol.`}
+                          `${opp.sponsorName} funds zero-yield bounties, hackathons, and grants on TEIZA via SphereXBountyEscrow.sol.`}
                       </p>
                     </section>
                   </div>

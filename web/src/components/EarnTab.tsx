@@ -34,8 +34,13 @@ export function EarnTab() {
   const [categoryFilter, setCategoryFilter] = useState<"all" | OpportunityCategory>("all");
   const [assetFilter, setAssetFilter] = useState<"all" | AssetSymbol>("all");
   const [tierFilter, setTierFilter] = useState<"all" | ComplianceTier>("all");
+  const [shariahOnly, setShariahOnly] = useState(false);
 
   const profile = getProfileByAddress(address);
+  const shariahCount = useMemo(
+    () => opportunities.filter((o) => Boolean(o.shariahCompliant)).length,
+    [opportunities]
+  );
 
   const filtered = useMemo(() => {
     return opportunities.filter((o) => {
@@ -43,9 +48,10 @@ export function EarnTab() {
       if (categoryFilter !== "all" && o.category !== categoryFilter) return false;
       if (assetFilter !== "all" && o.assetSymbol !== assetFilter) return false;
       if (tierFilter !== "all" && o.minTier !== tierFilter) return false;
+      if (shariahOnly && !o.shariahCompliant) return false;
       return true;
     });
-  }, [opportunities, kindFilter, categoryFilter, assetFilter, tierFilter]);
+  }, [opportunities, kindFilter, categoryFilter, assetFilter, tierFilter, shariahOnly]);
 
   const totalOpenPoolUsd = useMemo(
     () =>
@@ -151,6 +157,17 @@ export function EarnTab() {
             <option value="1">Tier 1 SSDID</option>
             <option value="2">Tier 2 SOVRA</option>
           </select>
+          <button
+            type="button"
+            onClick={() => setShariahOnly((prev) => !prev)}
+            className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-medium transition ${
+              shariahOnly
+                ? "bg-cta text-ctaFg"
+                : "bg-surface text-fgMuted hover:text-fg"
+            }`}
+          >
+            Shariah / Ju&apos;alah ({shariahCount})
+          </button>
         </div>
       </div>
 
@@ -233,8 +250,15 @@ export function EarnTab() {
                         Tier {o.minTier}+
                       </span>
                     )}
-                    <span className="rounded-full bg-inset px-2 py-0.5 font-mono text-[9px] uppercase text-fgMuted">
-                      Ju&apos;alah
+                    <span
+                      className={`rounded-full px-2 py-0.5 font-mono text-[9px] uppercase ${
+                        o.shariahCompliant ? "text-success" : "bg-inset text-fgMuted"
+                      }`}
+                      style={
+                        o.shariahCompliant ? { backgroundColor: "var(--success-bg)" } : undefined
+                      }
+                    >
+                      {o.shariahCompliant ? "Shariah · Ju'alah" : "0% Yield Escrow"}
                     </span>
                   </div>
                 </div>

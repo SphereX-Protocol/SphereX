@@ -196,6 +196,7 @@ interface CreateOpportunityInput {
   resources?: ListingResource[];
   contactUrl?: string;
   sealedSubmissions?: boolean;
+  shariahCompliant?: boolean;
   prizeTiers: PrizeTier[];
   tracks?: string[];
   provider?: unknown | null;
@@ -368,7 +369,7 @@ const SEED_HANDLE_VOUCHERS: HandleVoucher[] = [
   },
 ];
 
-const STORAGE_KEY = "spherex-state-v11";
+const STORAGE_KEY = "spherex-state-v12";
 const HANDLE_RE = /^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$/;
 
 const INITIAL_STATE: PersistedState = {
@@ -1863,7 +1864,7 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
       );
       if (!target) return { ok: false, error: "Builder not found." };
       if (!input.title.trim() || !input.budget || input.budget <= 0) {
-        return { ok: false, error: "Provide a brief title and valid Ju'alah budget." };
+        return { ok: false, error: "Provide a brief title and valid escrow budget." };
       }
 
       const now = new Date().toISOString();
@@ -1988,6 +1989,9 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
           assetSymbol: input.assetSymbol,
           totalBudget: input.totalBudget,
           isZeroYield: true,
+          shariahCompliant:
+            input.shariahCompliant ??
+            (input.assetSymbol === "MYRC" || input.category === "Shariah & Legal"),
           summary: input.summary.trim(),
           requirements: input.requirements,
           skills: input.skills ?? [],
@@ -2052,6 +2056,9 @@ export function SphereStoreProvider({ children }: { children: ReactNode }) {
         ipfsCid: pinned.cid,
         txHash,
         isZeroYield: true,
+        shariahCompliant:
+          input.shariahCompliant ??
+          (input.assetSymbol === "MYRC" || input.category === "Shariah & Legal"),
         createdAt: new Date().toISOString(),
       };
 

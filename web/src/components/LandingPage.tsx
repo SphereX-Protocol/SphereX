@@ -471,7 +471,7 @@ export function LandingPage({ initialNetwork }: { initialNetwork: TeizaNetworkSt
             title="Earn"
             badge={`${openOpps.length} live pools`}
             badgeAccent
-            description="Zero-yield Ju'alah bounties & grants in MYRC, TEIZA, and USDC."
+            description="Open & Shariah-ready bounties & grants in MYRC, TEIZA, and USDC."
             imageSrc="/images/prod-earn.jpg"
           />
 

@@ -119,6 +119,7 @@ export function SponsorTab({ onToast }: SponsorTabProps) {
   );
   const [contactUrl, setContactUrl] = useState("");
   const [sealedSubmissions, setSealedSubmissions] = useState(false);
+  const [shariahCompliant, setShariahCompliant] = useState(true);
   const [prizeRows, setPrizeRows] = useState<PrizeTier[]>([
     { rank: "1st Place", amount: 6_000 },
     { rank: "2nd Place", amount: 4_000 },
@@ -241,7 +242,7 @@ export function SponsorTab({ onToast }: SponsorTabProps) {
       totalBudget: Number(budget),
       minTier,
       deadlineDays: Number(deadlineDays),
-      summary: summary || "Zero-yield Ju'alah opportunity on TEIZA Devnet (36854461).",
+      summary: summary || "Zero-yield escrowed opportunity on TEIZA Devnet (36854461).",
       provider: getProvider(),
       skills: skillsInput
         .split(",")
@@ -263,6 +264,7 @@ export function SponsorTab({ onToast }: SponsorTabProps) {
       resources: resourceRows.filter((r) => r.label.trim() && r.url.trim()),
       contactUrl: contactUrl.trim() || undefined,
       sealedSubmissions,
+      shariahCompliant,
     });
     if (!res.ok) {
       onToast(res.error || "Could not create opportunity", "danger");
@@ -903,7 +905,11 @@ export function SponsorTab({ onToast }: SponsorTabProps) {
                   <label className="mb-1 block text-[11px] text-fgSecondary">Asset</label>
                   <select
                     value={asset}
-                    onChange={(e) => setAsset(e.target.value as AssetSymbol)}
+                    onChange={(e) => {
+                      const next = e.target.value as AssetSymbol;
+                      setAsset(next);
+                      setShariahCompliant(next === "MYRC" || category === "Shariah & Legal");
+                    }}
                     className="w-full rounded-xl bg-inset px-3.5 py-2.5 text-xs text-fg outline-none"
                   >
                     <option value="MYRC">MYRC (Shariah Ringgit)</option>
@@ -1177,14 +1183,24 @@ export function SponsorTab({ onToast }: SponsorTabProps) {
                   </div>
                 </div>
                 <div className="sm:col-span-2 flex flex-col justify-between gap-3 rounded-2xl bg-inset p-3.5 sm:flex-row sm:items-center">
-                  <label className="flex cursor-pointer items-center gap-2 text-xs text-fg">
-                    <input
-                      type="checkbox"
-                      checked={sealedSubmissions}
-                      onChange={(e) => setSealedSubmissions(e.target.checked)}
-                    />
-                    <span>Seal submission repo &amp; demo links until deadline</span>
-                  </label>
+                  <div className="flex flex-col gap-2">
+                    <label className="flex cursor-pointer items-center gap-2 text-xs text-fg">
+                      <input
+                        type="checkbox"
+                        checked={sealedSubmissions}
+                        onChange={(e) => setSealedSubmissions(e.target.checked)}
+                      />
+                      <span>Seal submission repo &amp; demo links until deadline</span>
+                    </label>
+                    <label className="flex cursor-pointer items-center gap-2 text-xs text-fg">
+                      <input
+                        type="checkbox"
+                        checked={shariahCompliant}
+                        onChange={(e) => setShariahCompliant(e.target.checked)}
+                      />
+                      <span>Tag as Shariah / Ju&apos;alah Compliant</span>
+                    </label>
+                  </div>
                   <input
                     type="url"
                     placeholder="Contact / Discord URL (optional)"

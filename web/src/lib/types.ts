@@ -486,6 +486,7 @@ export interface Opportunity {
   ipfsCid?: string;
   txHash?: string;
   isZeroYield: true;
+  shariahCompliant?: boolean;
   createdAt: string;
 }
 

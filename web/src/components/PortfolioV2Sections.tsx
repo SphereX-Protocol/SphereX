@@ -167,7 +167,7 @@ export function PortfolioV2Sections({
         notify(res.error || "Failed to send proposal", "danger");
         return;
       }
-      notify(`Direct Ju'alah proposal pinned to IPFS (${shortCid(res.request?.ipfsCid)})`, "success");
+      notify(`Direct milestone proposal pinned to IPFS (${shortCid(res.request?.ipfsCid)})`, "success");
       setHTitle("");
       setHSummary("");
       onCloseHireModal?.();
@@ -702,7 +702,7 @@ export function PortfolioV2Sections({
         </div>
       )}
 
-      {/* Hire Me / Direct Ju'alah Proposal Modal */}
+      {/* Hire Me / Direct Milestone Proposal Modal */}
       {openHireModal && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 backdrop-blur-sm sm:items-center sm:p-4"
@@ -715,10 +715,10 @@ export function PortfolioV2Sections({
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-base font-semibold text-fg">
-                  Direct Ju&apos;alah Proposal
+                  Direct Milestone Proposal
                 </h3>
                 <p className="text-[11px] text-fgMuted">
-                  Zero-yield private brief for {profile.handle}.teiza
+                  Zero-yield escrow brief (Open or Shariah-ready) for {profile.handle}.teiza
                 </p>
               </div>
               <button

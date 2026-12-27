@@ -21,11 +21,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "SphereX | Sovereign Builder Identity & Earn on TEIZA",
   description:
-    "Claim your .teiza sovereign passport, build a verifiable Proof-of-Work portfolio, and compete in zero-yield Ju'alah bounties and hackathons paid in MYRC, TEIZA, and USDC.",
+    "Claim your .teiza sovereign passport, build a verifiable Proof-of-Work portfolio, and compete in open and Shariah-ready zero-yield bounties and hackathons paid in MYRC, TEIZA, and USDC.",
   openGraph: {
     title: "SphereX | Sovereign Builder Identity & Earn on TEIZA",
     description:
-      "W3C DID identity, ERC-5192 Soulbound Proof-of-Work credentials, and Ju'alah-compliant bounty escrow on TEIZA Devnet (36854461).",
+      "W3C DID identity, ERC-5192 Soulbound Proof-of-Work credentials, and open or Shariah-ready zero-yield bounty escrow on TEIZA Devnet (36854461).",
     siteName: "SphereX",
     type: "website",
     images: [{ url: "/images/spherex-hero.jpg", width: 1200, height: 630, alt: "SphereX on TEIZA" }],
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "SphereX | Sovereign Builder Identity & Earn on TEIZA",
     description:
-      "Claim your .teiza passport, learn TEIZA, and earn MYRC, TEIZA, and USDC in zero-yield Ju'alah pools.",
+      "Claim your .teiza passport, learn TEIZA, and earn MYRC, TEIZA, and USDC in open and Shariah-ready zero-yield pools.",
     images: ["/images/spherex-hero.jpg"],
   },
 };
